@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="55%" r="60%">
+      <stop offset="0%" stop-color="#3a140e"/>
+      <stop offset="65%" stop-color="#170b0d"/>
+      <stop offset="100%" stop-color="#0d090a"/>
+    </radialGradient>
+    <linearGradient id="magma" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fbbf24"/>
+      <stop offset="50%" stop-color="#ff6b1a"/>
+      <stop offset="100%" stop-color="#e62e2d"/>
+    </linearGradient>
+    <linearGradient id="crystal" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#e0f2fe"/>
+      <stop offset="50%" stop-color="#38bdf8"/>
+      <stop offset="100%" stop-color="#0284c7"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="96" fill="url(#bg)"/>
+  <circle cx="256" cy="256" r="190" fill="none" stroke="url(#magma)" stroke-width="14" opacity="0.85"/>
+  <!-- Volcano silhouette -->
+  <path d="M96 396 L208 212 L236 226 L276 226 L304 212 L416 396 Z" fill="#26191c" stroke="#ff6b1a" stroke-width="6"/>
+  <!-- Glowing crater & lava stream -->
+  <ellipse cx="256" cy="218" rx="46" ry="14" fill="#ff6b1a"/>
+  <path d="M236 226 Q256 270 242 330 Q258 355 270 396 L246 396 Q234 345 250 300 Z" fill="url(#magma)"/>
+  <!-- Sextant arc & crystal -->
+  <path d="M150 180 A140 140 0 0 1 362 180" fill="none" stroke="#38bdf8" stroke-width="10" stroke-linecap="round"/>
+  <polygon points="256,82 284,148 256,178 228,148" fill="url(#crystal)"/>
+  <text x="256" y="454" text-anchor="middle" font-family="system-ui, sans-serif" font-weight="800" font-size="38" fill="#f8fafc" letter-spacing="4">G1746</text>
+</svg>

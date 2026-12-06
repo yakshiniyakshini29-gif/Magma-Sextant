@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0d090a" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>G1746 – MAGMA SEXTANT</title>
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" type="image/svg+xml" href="./icons/icon.svg" />
+  <link rel="apple-touch-icon" href="./icons/icon-192.png" />
+  <link rel="stylesheet" href="./css/styles.css" />
+</head>
+<body>
+  <div id="game-container"></div>
+
+  <!-- IN-GAME HUD OVERLAY -->
+  <div id="hud" class="hidden">
+    <!-- Top Dashboard -->
+    <div id="hud-top">
+      <div id="vitals-group">
+        <div class="vital-pill" title="Explorer Health">
+          <span class="vital-ico">❤️</span>
+          <div class="bar-track"><div id="bar-health" class="bar-fill health"></div></div>
+          <span id="txt-health" class="vital-val">100</span>
+        </div>
+        <div class="vital-pill" title="Body Temperature">
+          <span class="vital-ico">🌡️</span>
+          <div class="bar-track"><div id="bar-temp" class="bar-fill temp"></div></div>
+          <span id="txt-temp" class="vital-val">36°C</span>
+        </div>
+        <div class="vital-pill magma-pill" title="Volcano Magma Instability">
+          <span class="vital-ico">🌋</span>
+          <div class="bar-track"><div id="bar-magma" class="bar-fill magma"></div></div>
+          <span id="txt-magma" class="vital-val">10%</span>
+        </div>
+        <div id="storm-badge" class="storm-badge hidden">⚡ STORM</div>
+      </div>
+
+      <div id="resource-bar" aria-label="Resources"></div>
+
+      <div id="hud-top-actions">
+        <button id="btn-hud-inv" class="hud-icon-btn" type="button" title="Inventory & Upgrades">
+          <span>🎒</span><small>Bag</small>
+        </button>
+        <button id="btn-hud-map" class="hud-icon-btn" type="button" title="Island Map">
+          <span>🗺️</span><small>Map</small>
+        </button>
+        <button id="btn-hud-pause" class="hud-icon-btn" type="button" title="Pause">
+          <span>⏸️</span><small>Pause</small>
+        </button>
+      </div>
+    </div>
+
+    <!-- Mission Tracker -->
+    <div id="mission-box">
+      <div id="mission-header">
+        <span id="mission-level-title">Lv.1 – The Forgotten Island</span>
+        <button id="btn-mission-toggle" type="button" aria-label="Toggle Missions">▾</button>
+      </div>
+      <div id="mission-body">
+        <ul id="mission-list"></ul>
+        <div id="mission-tip"></div>
+      </div>
+    </div>
+
+    <!-- Placement Confirmation Bar -->
+    <div id="placement-bar" class="hidden">
+      <span id="placement-label">Tap map or confirm placement</span>
+      <button id="btn-confirm-build" class="btn-primary small" type="button">✅ BUILD</button>
+      <button id="btn-cancel-build" class="btn-secondary small" type="button">✖ CANCEL</button>
+    </div>
+
+    <!-- Touch Controls -->
+    <div id="joy-zone">
+      <div id="joy-base">
+        <div id="joy-knob"></div>
+      </div>
+    </div>
+
+    <div id="action-zone">
+      <div class="quick-consumables">
+        <button id="btn-use-water" class="quick-btn water" type="button" title="Drink Water (-24°C)">
+          <span>💧</span><small>Cool</small>
+        </button>
+        <button id="btn-use-food" class="quick-btn food" type="button" title="Eat Food (+26 HP)">
+          <span>🍖</span><small>Heal</small>
+        </button>
+      </div>
+      <div class="main-actions">
+        <button id="btn-build" class="act-btn secondary" type="button">
+          <span class="act-ico">🏗️</span>
+          <span class="act-lbl">BUILD</span>
+        </button>
+        <button id="btn-upgrade" class="act-btn secondary" type="button">
+          <span class="act-ico">⬆️</span>
+          <span id="lbl-upgrade" class="act-lbl">UPGRADE</span>
+        </button>
+        <button id="btn-mine" class="act-btn primary" type="button">
+          <span class="act-ico">⛏️</span>
+          <span id="lbl-mine" class="act-lbl">MINE</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MAIN MENU -->
+  <section id="screen-menu" class="screen-overlay">
+    <div class="volcanic-backdrop"></div>
+    <div class="menu-card">
+      <div class="brand-badge">SECTOR G1746 // SURVIVAL EXPEDITION</div>
+      <h1 class="game-title">MAGMA SEXTANT</h1>
+      <p class="game-subtitle">Extract rare minerals, engineer cryo defenses, and stabilize the volcano before eruption.</p>
+      <div class="menu-buttons">
+        <button id="btn-continue" class="btn-primary" type="button">▶ Continue Expedition</button>
+        <button id="btn-new-game" class="btn-accent" type="button">🌋 New Game</button>
+        <button id="btn-levels" class="btn-secondary" type="button">🗺️ Level Selection (10)</button>
+        <div class="menu-row">
+          <button id="btn-stats" class="btn-secondary" type="button">📊 Resource Stats</button>
+          <button id="btn-settings" class="btn-secondary" type="button">⚙️ Settings</button>
+        </div>
+        <button id="btn-install-pwa" class="btn-crystal hidden" type="button">📲 Install App (PWA)</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- LEVEL SELECTION -->
+  <section id="screen-levels" class="screen-overlay hidden">
+    <div class="panel-card wide">
+      <div class="panel-head">
+        <h2>🌋 Island Sectors (Levels 1–10)</h2>
+        <button class="btn-close" data-close="screen-levels" type="button">✖</button>
+      </div>
+      <div id="levels-grid" class="levels-grid"></div>
+    </div>
+  </section>
+
+  <!-- SETTINGS -->
+  <section id="screen-settings" class="screen-overlay hidden">
+    <div class="panel-card">
+      <div class="panel-head">
+        <h2>⚙️ Settings</h2>
+        <button class="btn-close" data-close="screen-settings" type="button">✖</button>
+      </div>
+      <div class="settings-list">
+        <label class="setting-item">
+          <span>🔊 Sound Effects</span>
+          <input id="opt-sfx" type="checkbox" checked />
+        </label>
+        <label class="setting-item">
+          <span>🎵 Volcanic Ambience</span>
+          <input id="opt-music" type="checkbox" checked />
+        </label>
+        <label class="setting-item">
+          <span>📳 Touch Vibration</span>
+          <input id="opt-vibe" type="checkbox" checked />
+        </label>
+        <div class="setting-item">
+          <span>🕹️ Joystick Size</span>
+          <select id="opt-joy-size">
+            <option value="normal">Normal</option>
+            <option value="large">Large (One-Handed)</option>
+          </select>
+        </div>
+        <button id="btn-reset-save" class="btn-danger" type="button">🗑️ Reset All Progress</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- RESOURCE STATS -->
+  <section id="screen-stats" class="screen-overlay hidden">
+    <div class="panel-card">
+      <div class="panel-head">
+        <h2>📊 Expedition Statistics</h2>
+        <button class="btn-close" data-close="screen-stats" type="button">✖</button>
+      </div>
+      <div id="stats-content" class="stats-grid"></div>
+    </div>
+  </section>
+
+  <!-- INVENTORY & UPGRADES MODAL -->
+  <section id="modal-inventory" class="screen-overlay hidden">
+    <div class="panel-card wide">
+      <div class="panel-head">
+        <h2>🎒 Inventory & Gear Upgrades</h2>
+        <button class="btn-close" data-close="modal-inventory" type="button">✖</button>
+      </div>
+      <div class="modal-tabs">
+        <button class="tab-btn active" data-tab="inv-res" type="button">Resources</button>
+        <button class="tab-btn" data-tab="inv-gear" type="button">Tool & Suit Upgrades</button>
+      </div>
+      <div id="tab-inv-res" class="tab-pane active">
+        <div id="inv-cap-banner" class="cap-banner"></div>
+        <div id="inv-grid" class="inv-grid"></div>
+      </div>
+      <div id="tab-inv-gear" class="tab-pane hidden">
+        <div id="gear-upgrades" class="gear-grid"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- BUILD MODAL -->
+  <section id="modal-build" class="screen-overlay hidden">
+    <div class="panel-card wide">
+      <div class="panel-head">
+        <h2>🏗️ Construct & Upgrade Structures</h2>
+        <button class="btn-close" data-close="modal-build" type="button">✖</button>
+      </div>
+      <div id="nearby-upgrade-slot"></div>
+      <div id="build-grid" class="build-grid"></div>
+    </div>
+  </section>
+
+  <!-- TACTICAL MAP MODAL -->
+  <section id="modal-map" class="screen-overlay hidden">
+    <div class="panel-card">
+      <div class="panel-head">
+        <h2>🗺️ Island Radar</h2>
+        <button class="btn-close" data-close="modal-map" type="button">✖</button>
+      </div>
+      <canvas id="map-canvas" width="360" height="280"></canvas>
+      <div class="map-legend">
+        <span><i class="dot player"></i> Explorer</span>
+        <span><i class="dot lava"></i> Magma</span>
+        <span><i class="dot crystal"></i> Crystals</span>
+        <span><i class="dot building"></i> Base</span>
+        <span><i class="dot resource"></i> Nodes</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- PAUSE MODAL -->
+  <section id="modal-pause" class="screen-overlay hidden">
+    <div class="panel-card narrow">
+      <div class="panel-head">
+        <h2>⏸️ Expedition Paused</h2>
+      </div>
+      <div class="menu-buttons">
+        <button id="btn-resume" class="btn-primary" type="button">▶ Resume</button>
+        <button id="btn-restart" class="btn-secondary" type="button">🔄 Restart Level</button>
+        <button id="btn-pause-settings" class="btn-secondary" type="button">⚙️ Settings</button>
+        <button id="btn-quit-menu" class="btn-danger" type="button">🏠 Save & Main Menu</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- VICTORY / GAME OVER MODAL -->
+  <section id="modal-end" class="screen-overlay hidden">
+    <div class="panel-card narrow">
+      <div id="end-badge" class="brand-badge">MISSION COMPLETE</div>
+      <h2 id="end-title" class="end-title">Sector Stabilized!</h2>
+      <p id="end-desc" class="end-desc"></p>
+      <div id="end-rewards" class="end-rewards"></div>
+      <div class="menu-buttons">
+        <button id="btn-next-level" class="btn-primary" type="button">➡ Next Sector</button>
+        <button id="btn-retry-level" class="btn-accent" type="button">🔄 Play Again</button>
+        <button id="btn-end-menu" class="btn-secondary" type="button">🏠 Main Menu</button>
+      </div>
+    </div>
+  </section>
+
+  <script src="./lib/phaser.min.js"></script>
+  <script type="module" src="./js/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,60 @@
+import { BootScene } from './scenes/BootScene.js';
+import { GameScene } from './scenes/GameScene.js';
+import { TouchControls } from './ui/touchControls.js';
+import { UIManager } from './ui/uiManager.js';
+
+// Prevent accidental pinch-zoom / context menu on mobile
+document.addEventListener('gesturestart', (e) => e.preventDefault());
+document.addEventListener('contextmenu', (e) => e.preventDefault());
+
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  });
+}
+
+let uiManager = null;
+let touchControls = null;
+
+window.__onPhaserBooted = (game) => {
+  touchControls = new TouchControls({
+    onMine: () => game.scene.getScene('GameScene')?.performMineAction(),
+    onBuildToggle: () => uiManager?.openBuildModal(),
+    onUpgrade: () => game.scene.getScene('GameScene')?.upgradeNearestBuilding(),
+    onInventoryToggle: () => uiManager?.openInventory(),
+    onMapToggle: () => uiManager?.openMap(),
+    onDrinkWater: () => game.scene.getScene('GameScene')?.consumeWater(),
+    onEatFood: () => game.scene.getScene('GameScene')?.consumeFood(),
+    onPauseToggle: () => uiManager?.togglePause()
+  });
+
+  uiManager = new UIManager(game, touchControls);
+  window.__magmaApp = { game, uiManager, touchControls };
+};
+
+const config = {
+  type: window.Phaser.AUTO,
+  parent: 'game-container',
+  backgroundColor: '#0d090a',
+  scale: {
+    mode: window.Phaser.Scale.RESIZE,
+    autoCenter: window.Phaser.Scale.CENTER_BOTH,
+    width: window.innerWidth,
+    height: window.innerHeight
+  },
+  render: {
+    pixelArt: false,
+    antialias: true,
+    powerPreference: 'high-performance'
+  },
+  physics: {
+    default: 'arcade',
+    arcade: {
+      gravity: { y: 0 },
+      debug: false
+    }
+  },
+  scene: [BootScene, GameScene]
+};
+
+new window.Phaser.Game(config);
