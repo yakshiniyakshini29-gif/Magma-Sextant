@@ -34,6 +34,10 @@ class AudioEngine {
     }
   }
 
+  getSettings() {
+    return { sfx: this.sfxEnabled, music: this.musicEnabled };
+  }
+
   startAmbience() {
     if (!this.ctx || !this.musicEnabled || this.ambienceNodes) return;
     try {
@@ -43,7 +47,6 @@ class AudioEngine {
       master.gain.exponentialRampToValueAtTime(0.08, now + 1.5);
       master.connect(this.ctx.destination);
 
-      // Deep volcanic drone
       const osc1 = this.ctx.createOscillator();
       osc1.type = 'sawtooth';
       osc1.frequency.setValueAtTime(48, now);
@@ -56,7 +59,6 @@ class AudioEngine {
       filter.type = 'lowpass';
       filter.frequency.setValueAtTime(140, now);
 
-      // Subtle slow LFO modulating filter cutoff for breathing magma feel
       const lfo = this.ctx.createOscillator();
       lfo.type = 'sine';
       lfo.frequency.setValueAtTime(0.18, now);
@@ -65,7 +67,6 @@ class AudioEngine {
       lfo.connect(lfoGain);
       lfoGain.connect(filter.frequency);
 
-      // Filtered pink-ish noise buffer for geothermal wind/rumble
       const bufSize = this.ctx.sampleRate * 2;
       const noiseBuf = this.ctx.createBuffer(1, bufSize, this.ctx.sampleRate);
       const data = noiseBuf.getChannelData(0);
@@ -148,47 +149,76 @@ class AudioEngine {
     osc.stop(now + duration + 0.02);
   }
 
+  playSequence(steps) {
+    if (!this.sfxEnabled) return;
+    for (const step of steps) {
+      const { delay = 0, freq, duration = 0.12, type = 'sine', volume = 0.14, slideTo = null } = step;
+      if (delay <= 0) {
+        this.playTone(freq, duration, type, volume, slideTo);
+      } else {
+        setTimeout(() => {
+          if (this.sfxEnabled) this.playTone(freq, duration, type, volume, slideTo);
+        }, delay);
+      }
+    }
+  }
+
   playClick() {
-    this.playTone(520, 0.06, 'triangle', 0.1, 360);
+    this.playTone(540, 0.055, 'triangle', 0.1, 370);
   }
 
   playMine(resourceType = 'stone') {
     if (resourceType === 'crystals') {
-      this.playTone(880, 0.14, 'sine', 0.14, 1320);
+      this.playSequence([
+        { freq: 920, duration: 0.13, type: 'sine', volume: 0.13, slideTo: 1380 },
+        { delay: 45, freq: 1480, duration: 0.11, type: 'triangle', volume: 0.08 }
+      ]);
     } else if (resourceType === 'iron') {
-      this.playTone(640, 0.1, 'square', 0.09, 420);
+      this.playSequence([
+        { freq: 680, duration: 0.09, type: 'square', volume: 0.09, slideTo: 440 },
+        { delay: 35, freq: 980, duration: 0.07, type: 'triangle', volume: 0.07 }
+      ]);
     } else if (resourceType === 'water') {
-      this.playTone(420, 0.13, 'sine', 0.12, 680);
+      this.playTone(430, 0.13, 'sine', 0.12, 720);
     } else if (resourceType === 'wood') {
-      this.playTone(210, 0.09, 'triangle', 0.14, 120);
+      this.playTone(215, 0.09, 'triangle', 0.14, 118);
+    } else if (resourceType === 'food') {
+      this.playTone(520, 0.08, 'sine', 0.11, 660);
     } else {
-      this.playTone(290, 0.09, 'sawtooth', 0.08, 160);
+      this.playTone(285, 0.09, 'sawtooth', 0.08, 155);
     }
   }
 
   playCollect() {
-    this.playTone(587, 0.08, 'sine', 0.12);
-    setTimeout(() => this.playTone(880, 0.12, 'sine', 0.12), 55);
+    this.playSequence([
+      { freq: 587, duration: 0.08, type: 'sine', volume: 0.12 },
+      { delay: 55, freq: 880, duration: 0.13, type: 'sine', volume: 0.12 }
+    ]);
   }
 
   playBuild() {
-    this.playTone(180, 0.1, 'square', 0.11, 240);
-    setTimeout(() => this.playTone(320, 0.12, 'triangle', 0.13, 440), 70);
-    setTimeout(() => this.playTone(520, 0.14, 'sine', 0.12), 140);
+    this.playSequence([
+      { freq: 185, duration: 0.1, type: 'square', volume: 0.11, slideTo: 245 },
+      { delay: 70, freq: 330, duration: 0.12, type: 'triangle', volume: 0.13, slideTo: 450 },
+      { delay: 140, freq: 540, duration: 0.15, type: 'sine', volume: 0.12 }
+    ]);
   }
 
   playUpgrade() {
-    const notes = [440, 554, 659, 880];
-    notes.forEach((n, idx) => {
-      setTimeout(() => this.playTone(n, 0.14, 'triangle', 0.13), idx * 65);
-    });
+    this.playSequence([440, 554.37, 659.25, 880].map((freq, idx) => ({
+      delay: idx * 65,
+      freq,
+      duration: 0.14,
+      type: 'triangle',
+      volume: 0.13
+    })));
   }
 
   playConsume(kind = 'water') {
     if (kind === 'water') {
-      this.playTone(460, 0.12, 'sine', 0.12, 760);
+      this.playTone(460, 0.12, 'sine', 0.12, 780);
     } else {
-      this.playTone(340, 0.1, 'triangle', 0.12, 510);
+      this.playTone(340, 0.11, 'triangle', 0.12, 520);
     }
   }
 
@@ -196,27 +226,40 @@ class AudioEngine {
     const now = Date.now();
     if (now - this.lastAlarmAt < 2500) return;
     this.lastAlarmAt = now;
-    this.playTone(720, 0.14, 'sawtooth', 0.11, 520);
-    setTimeout(() => this.playTone(720, 0.14, 'sawtooth', 0.11, 520), 190);
+    this.playSequence([
+      { freq: 740, duration: 0.14, type: 'sawtooth', volume: 0.11, slideTo: 520 },
+      { delay: 185, freq: 740, duration: 0.14, type: 'sawtooth', volume: 0.11, slideTo: 520 }
+    ]);
   }
 
   playEruption() {
-    this.playTone(95, 0.45, 'sawtooth', 0.18, 42);
-    setTimeout(() => this.playTone(70, 0.5, 'triangle', 0.16, 36), 120);
+    this.playSequence([
+      { freq: 95, duration: 0.45, type: 'sawtooth', volume: 0.18, slideTo: 42 },
+      { delay: 120, freq: 70, duration: 0.5, type: 'triangle', volume: 0.16, slideTo: 36 }
+    ]);
   }
 
   playVictory() {
-    const fanfare = [523.25, 659.25, 783.99, 1046.5];
-    fanfare.forEach((n, i) => {
-      setTimeout(() => this.playTone(n, 0.24, 'triangle', 0.15), i * 110);
-    });
+    const notes = [523.25, 659.25, 783.99, 1046.5];
+    const seq = notes.map((freq, idx) => ({
+      delay: idx * 105,
+      freq,
+      duration: 0.25,
+      type: 'triangle',
+      volume: 0.15
+    }));
+    seq.push({ delay: 420, freq: 1318.5, duration: 0.36, type: 'sine', volume: 0.14 });
+    this.playSequence(seq);
   }
 
   playGameOver() {
-    const notes = [330, 277, 220, 165];
-    notes.forEach((n, i) => {
-      setTimeout(() => this.playTone(n, 0.28, 'sawtooth', 0.12), i * 150);
-    });
+    this.playSequence([330, 277.18, 220, 164.81].map((freq, idx) => ({
+      delay: idx * 150,
+      freq,
+      duration: 0.28,
+      type: 'sawtooth',
+      volume: 0.12
+    })));
   }
 }
 
