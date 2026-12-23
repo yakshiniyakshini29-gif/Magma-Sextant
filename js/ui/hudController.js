@@ -51,7 +51,13 @@ export class HUDController {
     for (const r of RESOURCES) {
       const chip = document.createElement('div');
       chip.className = 'res-chip';
-      chip.innerHTML = `<span>${r.icon}</span><span class="res-val" style="color:${r.color}">0</span><span class="res-cap"></span>`;
+      chip.title = `${r.name}: ${r.purpose}`;
+      chip.setAttribute('aria-label', r.name);
+      chip.innerHTML =
+        `<span class="res-ico">${r.icon}</span>` +
+        `<span class="res-name">${r.short}</span>` +
+        `<span class="res-val" style="color:${r.color}">0</span>` +
+        `<span class="res-cap"></span>`;
       this.resourceBar.appendChild(chip);
       this.resEls[r.id] = {
         chip,
@@ -235,6 +241,10 @@ export class HUDController {
       el.prevVal = qty;
       el.val.textContent = qty;
       el.cap.textContent = `/${state.maxCap}`;
+      const isVitalLow = (r.id === 'water' || r.id === 'food' || r.id === 'energy') && qty <= 3;
+      const isFull = qty >= state.maxCap;
+      el.chip.classList.toggle('res-low', isVitalLow);
+      el.chip.classList.toggle('res-full', isFull);
     }
 
     this.missionTitle.textContent = `Lv.${state.level.id} – ${state.level.title}`;

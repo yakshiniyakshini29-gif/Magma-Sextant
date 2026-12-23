@@ -4,7 +4,7 @@
   .vital-pill { padding: 3px 6px; font-size: 11px; }
   .bar-track { width: 38px; height: 7px; }
   .res-chip { font-size: 11px; padding: 2px 5px; }
-  .res-chip .res-cap { display: none; }
+  .res-chip .res-name, .res-chip .res-cap { display: none; }
   .hud-icon-btn { min-width: 40px; min-height: 38px; font-size: 15px; }
   #mission-box { width: 228px; padding: 5px 8px; margin-left: 6px; }
   #joy-base { width: 98px; height: 98px; }
@@ -38,7 +38,7 @@
     width: 100%;
     padding: 4px 6px;
   }
-  .res-chip .res-cap { display: none; }
+  .res-chip .res-name, .res-chip .res-cap { display: none; }
   #mission-box {
     width: calc(100% - 16px);
     max-width: 340px;
