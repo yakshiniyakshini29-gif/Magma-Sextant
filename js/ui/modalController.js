@@ -59,6 +59,7 @@ export class ModalController {
         tab.classList.add('active');
         const target = tab.getAttribute('data-tab');
         document.getElementById('tab-inv-res').classList.toggle('hidden', target !== 'inv-res');
+        document.getElementById('tab-inv-craft').classList.toggle('hidden', target !== 'inv-craft');
         document.getElementById('tab-inv-gear').classList.toggle('hidden', target !== 'inv-gear');
       });
     });
@@ -262,6 +263,51 @@ export class ModalController {
         if (spec.onUpgrade()) this.renderInventoryModal();
       });
       gear.appendChild(card);
+    }
+
+    // Crafting recipes tab (materials, cooling components, protective equipment, survival supplies, tools)
+    const craftGrid = document.getElementById('craft-grid');
+    if (craftGrid && s.craftingSys) {
+      craftGrid.innerHTML = '';
+      for (const r of s.craftingSys.recipes) {
+        const afford = s.canAfford(r.cost);
+        const card = document.createElement('div');
+        card.className = 'info-card';
+        card.innerHTML = `
+          <div class="craft-cat">${r.category}</div>
+          <h4><span>${r.icon} ${r.name}</span></h4>
+          <p>${r.desc}</p>
+          <div class="cost-row">${this.formatCostHtml(r.cost, s)}</div>
+          <button class="${afford ? 'btn-primary' : 'btn-secondary'} small" ${afford ? '' : 'disabled'}>
+            ${afford ? '🔨 Craft' : 'Need Materials'}
+          </button>
+        `;
+        card.querySelector('button').addEventListener('click', () => {
+          if (s.craftRecipe(r.id)) this.renderInventoryModal();
+        });
+        craftGrid.appendChild(card);
+      }
+
+      // Include next Mining Tool / Protective Suit craft shortcuts in Crafting tab
+      for (const spec of gearSpecs) {
+        if (!spec.next) continue;
+        const afford = s.canAfford(spec.next.cost);
+        const card = document.createElement('div');
+        card.className = 'info-card';
+        card.innerHTML = `
+          <div class="craft-cat">${spec.label.includes('Tool') ? 'Mining Tools' : 'Protective Equipment'}</div>
+          <h4><span>${spec.next.name}</span></h4>
+          <p>${spec.next.desc}</p>
+          <div class="cost-row">${this.formatCostHtml(spec.next.cost, s)}</div>
+          <button class="${afford ? spec.btnClass : 'btn-secondary'} small" ${afford ? '' : 'disabled'}>
+            ${afford ? '🔨 Craft Upgrade' : 'Need Materials'}
+          </button>
+        `;
+        card.querySelector('button').addEventListener('click', () => {
+          if (spec.onUpgrade()) this.renderInventoryModal();
+        });
+        craftGrid.appendChild(card);
+      }
     }
   }
 

@@ -11,6 +11,7 @@ import { generateIslandMap } from '../systems/mapGenerator.js';
 import { audio } from '../systems/audio.js';
 import { storage } from '../systems/storage.js';
 import { ResourceManager } from '../systems/resourceManager.js';
+import { CraftingSystem } from '../systems/craftingSystem.js';
 import { MissionSystem } from '../systems/missionSystem.js';
 import { BuildingSystem } from '../systems/buildingSystem.js';
 import { SurvivalSystem } from '../systems/survivalSystem.js';
@@ -64,6 +65,7 @@ export class GameScene extends window.Phaser.Scene {
 
     // Modular Game Systems
     this.resourceMgr = new ResourceManager(this.levelConfig, snap);
+    this.craftingSys = new CraftingSystem();
     this.missionSys = new MissionSystem(this.levelConfig);
     this.survivalSys = new SurvivalSystem(this, this.levelConfig, snap);
     this.buildingSys = new BuildingSystem(this, snap?.buildings || []);
@@ -459,6 +461,24 @@ export class GameScene extends window.Phaser.Scene {
   ventCoolWithEnergy() {
     const res = this.resourceMgr.ventCoolWithEnergy(this.survivalSys);
     this.showFloatingText(this.player.x, this.player.y, res.label, res.color);
+    this.notifyUI();
+    return res.ok;
+  }
+
+  craftRecipe(recipeId) {
+    const res = this.craftingSys.craft(recipeId, {
+      resourceMgr: this.resourceMgr,
+      survivalSys: this.survivalSys,
+      buildings: this.buildings
+    });
+    if (res.ok) {
+      this.playerCtrl?.playActionAnim('player_build', 0.28);
+      this.sparkEmitter?.setParticleTint(0x38bdf8);
+      this.sparkEmitter?.emitParticleAt(this.player.x, this.player.y, 10);
+      this.checkObjectives();
+      this.saveSnapshot();
+    }
+    this.showFloatingText(this.player.x, this.player.y, res.message, res.color);
     this.notifyUI();
     return res.ok;
   }

@@ -28,6 +28,7 @@ export class SurvivalSystem {
     this.stormActiveTimer = 0;
     this.burnCooldown = 0;
     this.meteorTimer = 0;
+    this.heatShieldTimer = 0;
   }
 
   spawnMeteor(player, buildings, onFeedback) {
@@ -87,6 +88,7 @@ export class SurvivalSystem {
 
   update(dt, { player, mapGrid, buildings, suitTier, envEffects, onFeedback }) {
     this.burnCooldown = Math.max(0, this.burnCooldown - dt);
+    this.heatShieldTimer = Math.max(0, this.heatShieldTimer - dt);
 
     // Volcanic Storms
     if (this.levelConfig.stormInterval > 0) {
@@ -133,7 +135,8 @@ export class SurvivalSystem {
     if (envEffects.nearCooler) targetTemp -= 22;
 
     if (targetTemp > 37) {
-      targetTemp = 37 + (targetTemp - 37) * (1 - suit.heatResist);
+      const shieldFactor = this.heatShieldTimer > 0 ? 0.5 : 1;
+      targetTemp = 37 + (targetTemp - 37) * (1 - suit.heatResist) * shieldFactor;
     }
 
     this.temperature += (targetTemp - this.temperature) * Math.min(1, dt * 0.55);

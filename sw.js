@@ -27,6 +27,7 @@ const ASSETS = [
   './js/systems/storage.js',
   './js/systems/mapGenerator.js',
   './js/systems/resourceManager.js',
+  './js/systems/craftingSystem.js',
   './js/systems/missionSystem.js',
   './js/systems/buildingSystem.js',
   './js/systems/survivalSystem.js',

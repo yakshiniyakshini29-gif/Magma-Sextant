@@ -272,3 +272,69 @@ export const SUIT_TIERS = [
     cost: { iron: 20, crystals: 15, energy: 18 }
   }
 ];
+
+export const CRAFT_RECIPES = [
+  {
+    id: 'smelt_iron',
+    category: 'Building Materials',
+    name: 'Smelt Iron Ingots',
+    icon: '⚙️',
+    desc: 'Refine basalt stone with charwood heat into +4 Iron.',
+    cost: { stone: 4, wood: 2, energy: 2 },
+    output: { resource: 'iron', amount: 4 }
+  },
+  {
+    id: 'thermal_cell',
+    category: 'Building Materials',
+    name: 'Thermal Energy Cell',
+    icon: '🔋',
+    desc: 'Combust charwood and basalt dust to charge +8 Energy.',
+    cost: { wood: 5, stone: 3 },
+    output: { resource: 'energy', amount: 8 }
+  },
+  {
+    id: 'condense_water',
+    category: 'Cooling Components',
+    name: 'Atmospheric Water Pack',
+    icon: '💧',
+    desc: 'Use powered condenser coils to extract +6 Water.',
+    cost: { energy: 4, stone: 2 },
+    output: { resource: 'water', amount: 6 }
+  },
+  {
+    id: 'cryo_coolant',
+    category: 'Cooling Components',
+    name: 'Cryo Coolant Capsule',
+    icon: '❄️',
+    desc: 'Deploy immediately: -32°C body temp & -6% Magma Instability.',
+    cost: { water: 4, crystals: 2, energy: 2 },
+    output: { effect: 'cryo_coolant', tempDelta: -32, magmaDelta: -6 }
+  },
+  {
+    id: 'heat_shield_gel',
+    category: 'Protective Equipment',
+    name: 'Thermal Shield Coating',
+    icon: '🛡️',
+    desc: '20s protective suit gel (-50% incoming heat buildup).',
+    cost: { iron: 4, water: 4 },
+    output: { effect: 'heat_shield', duration: 20 }
+  },
+  {
+    id: 'med_ration',
+    category: 'Survival Supplies',
+    name: 'Expedition Med-Kit',
+    icon: '❤️‍🩹',
+    desc: 'Restores +45 HP immediately and cools body by -12°C.',
+    cost: { food: 4, water: 2 },
+    output: { effect: 'med_kit', hpDelta: 45, tempDelta: -12 }
+  },
+  {
+    id: 'forage_ration',
+    category: 'Survival Supplies',
+    name: 'Synthesize Rations',
+    icon: '🍖',
+    desc: 'Process charwood sap & spring water into +4 Food.',
+    cost: { wood: 5, water: 3 },
+    output: { resource: 'food', amount: 4 }
+  }
+];
