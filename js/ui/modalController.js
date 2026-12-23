@@ -173,9 +173,12 @@ export class ModalController {
     const cap = summary.cap;
     const nrgNet = summary.netRates.energy;
     const wtrNet = summary.netRates.water;
+    const curTool = TOOL_TIERS[s.toolTier - 1];
+    const curSuit = SUIT_TIERS[s.suitTier - 1];
     document.getElementById('inv-cap-banner').innerHTML =
-      `<div>📦 Storage: <strong>${summary.totalStored} / ${summary.totalCap}</strong> (${summary.fillPct}% full • Cap ${cap}/type)</div>` +
-      `<div style="font-size:11px;margin-top:3px;color:#94a3b8">Net Grid: <strong style="color:${nrgNet >= 0 ? '#34d399' : '#f87171'}">${nrgNet >= 0 ? '+' : ''}${nrgNet} ⚡/s</strong> • <strong style="color:#38bdf8">+${wtrNet} 💧/s</strong></div>`;
+      `<div class="inv-summary-row"><span>📦 Storage: <strong>${summary.totalStored} / ${summary.totalCap}</strong> (${summary.fillPct}% • Cap ${cap})</span>` +
+      `<span>⛏️ ${curTool.name} • 🦺 ${curSuit.name}</span></div>` +
+      `<div class="inv-summary-sub">Net Base Grid: <strong style="color:${nrgNet >= 0 ? '#34d399' : '#f87171'}">${nrgNet >= 0 ? '+' : ''}${nrgNet} ⚡/s</strong> • <strong style="color:#38bdf8">+${wtrNet} 💧/s</strong></div>`;
 
     const grid = document.getElementById('inv-grid');
     grid.innerHTML = '';
@@ -184,8 +187,9 @@ export class ModalController {
       const gathered = Math.floor(s.collected[r.id] || 0);
       const pct = Math.min(100, Math.round((qty / Math.max(1, cap)) * 100));
       const fillClass = pct >= 100 ? 'full' : pct >= 80 ? 'high' : '';
+      const category = (r.id === 'water' || r.id === 'food') ? 'Survival' : (r.id === 'crystals' || r.id === 'energy') ? 'Power & Core' : 'Material';
       const card = document.createElement('div');
-      card.className = 'info-card';
+      card.className = 'info-card inv-res-card';
 
       let actionHtml = '';
       if (r.id === 'water') {
@@ -199,10 +203,11 @@ export class ModalController {
       }
 
       card.innerHTML = `
+        <div class="inv-card-top"><span class="craft-cat">${category}</span><span class="inv-pct">${pct}%</span></div>
         <h4><span>${r.icon} ${r.name}</span><span style="color:${r.color}">${qty} / ${cap}</span></h4>
         <div class="inv-bar-track"><div class="inv-bar-fill ${fillClass}" style="width:${pct}%;background:${r.color}"></div></div>
         <p>${r.purpose}</p>
-        <div class="inv-meta"><span>Sector Mined: <strong>${gathered}</strong></span><span>${pct}%</span></div>
+        <div class="inv-meta"><span>Sector Mined: <strong>${gathered}</strong></span><span>${qty >= cap ? 'FULL' : `${cap - qty} free`}</span></div>
         ${actionHtml}
       `;
       card.querySelector('[data-consume="water"]')?.addEventListener('click', () => {

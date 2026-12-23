@@ -242,12 +242,37 @@
 .cap-banner {
   background: rgba(56, 189, 248, 0.12);
   border: 1px solid rgba(56, 189, 248, 0.35);
-  border-radius: 10px;
-  padding: 8px 12px;
+  border-radius: 12px;
+  padding: 9px 12px;
   font-size: 12px;
   font-weight: 700;
-  margin-bottom: 10px;
+  margin-bottom: 11px;
   color: #bae6fd;
+}
+
+.inv-summary-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.inv-summary-sub {
+  font-size: 11px;
+  margin-top: 4px;
+  color: #cbd5e1;
+}
+
+.inv-card-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.inv-pct {
+  font-size: 11px;
+  font-weight: 800;
+  color: #94a3b8;
 }
 
 .inv-bar-track {
