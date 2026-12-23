@@ -18,17 +18,19 @@ export class SurvivalSystem {
       this.temperature = snapshot.temperature;
       this.magma = snapshot.magma;
       this.stormCountdown = snapshot.stormCountdown ?? (levelConfig.stormInterval || 0);
+      this.stormActiveTimer = snapshot.stormActiveTimer ?? 0;
+      this.heatShieldTimer = snapshot.heatShieldTimer ?? 0;
     } else {
       this.health = 100;
       this.temperature = levelConfig.ambientTemp;
       this.magma = levelConfig.startMagma;
       this.stormCountdown = levelConfig.stormInterval || 0;
+      this.stormActiveTimer = 0;
+      this.heatShieldTimer = 0;
     }
 
-    this.stormActiveTimer = 0;
     this.burnCooldown = 0;
     this.meteorTimer = 0;
-    this.heatShieldTimer = 0;
   }
 
   spawnMeteor(player, buildings, onFeedback) {

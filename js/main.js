@@ -35,6 +35,17 @@ window.__onPhaserBooted = (game) => {
 
   uiManager = new UIManager(game, touchControls);
   window.__magmaApp = { game, uiManager, touchControls };
+
+  const autoSaveActiveRun = () => {
+    const scene = game.scene.getScene('GameScene');
+    if (scene?.isActiveRun && !scene.ended) {
+      scene.saveSnapshot();
+    }
+  };
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') autoSaveActiveRun();
+  });
+  window.addEventListener('pagehide', autoSaveActiveRun);
 };
 
 const config = {

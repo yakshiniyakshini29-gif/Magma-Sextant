@@ -21,7 +21,7 @@ export class BuildingSystem {
     this.ghostRing = scene.add.image(0, 0, 'fx_ring').setDepth(24).setScale(0.7).setVisible(false);
 
     for (const b of initialBuildings) {
-      this.spawnBuildingSprite(b, 0);
+      this.spawnBuildingSprite(b, b.constructTimer || 0);
     }
   }
 
@@ -390,7 +390,8 @@ export class BuildingSystem {
       col: b.col,
       row: b.row,
       level: b.level,
-      hp: b.hp
+      hp: b.hp,
+      constructTimer: b.constructTimer || 0
     }));
   }
 }

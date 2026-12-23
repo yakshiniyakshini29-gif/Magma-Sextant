@@ -74,7 +74,13 @@ export class GameScene extends window.Phaser.Scene {
     this.nodes = [];
     this.createNodes(snap ? snap.nodes : this.mapData.nodes);
     this.pickups = [];
-    this.spawnInitialPickups();
+    if (snap && Array.isArray(snap.pickups)) {
+      for (const p of snap.pickups) {
+        this.spawnGroundPickup(p.x, p.y, p.resourceId, p.amount);
+      }
+    } else {
+      this.spawnInitialPickups();
+    }
 
     // Player Controller
     const startX = snap ? snap.playerX : (this.mapData.spawnCol + 0.5) * TILE_SIZE;
@@ -553,6 +559,9 @@ export class GameScene extends window.Phaser.Scene {
       toolTier: this.toolTier,
       suitTier: this.suitTier,
       stormCountdown: this.survivalSys.stormCountdown,
+      stormActiveTimer: this.survivalSys.stormActiveTimer,
+      heatShieldTimer: this.survivalSys.heatShieldTimer,
+      pickups: this.pickups.map(p => ({ x: p.x, y: p.y, resourceId: p.resourceId, amount: p.amount })),
       nodes: this.nodes.map(n => ({
         id: n.id,
         type: n.type,

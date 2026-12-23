@@ -39,17 +39,34 @@ class StorageSystem {
     this.data = this.load();
   }
 
+  validateSnapshot(snap) {
+    if (!snap || typeof snap !== 'object') return null;
+    const lvl = Number(snap.levelId);
+    if (!Number.isInteger(lvl) || lvl < 1 || lvl > 10) return null;
+    if (!snap.resources || typeof snap.resources !== 'object') return null;
+    if (typeof snap.health !== 'number' || snap.health <= 0) return null;
+    if (typeof snap.magma !== 'number' || snap.magma >= 100) return null;
+    return snap;
+  }
+
   load() {
     try {
       const raw = localStorage.getItem(SAVE_KEY);
       if (!raw) return structuredClone(DEFAULT_STATE);
       const parsed = JSON.parse(raw);
+      const unlocked = Math.max(1, Math.min(10, Number(parsed.unlockedLevel) || 1));
+      const completed = Array.isArray(parsed.completedLevels)
+        ? [...new Set(parsed.completedLevels.filter(n => Number.isInteger(n) && n >= 1 && n <= 10))]
+        : [];
       return {
         ...structuredClone(DEFAULT_STATE),
         ...parsed,
+        unlockedLevel: unlocked,
+        completedLevels: completed,
         settings: { ...DEFAULT_STATE.settings, ...(parsed.settings || {}) },
         totals: { ...DEFAULT_STATE.totals, ...(parsed.totals || {}) },
-        bonusResources: { ...DEFAULT_STATE.bonusResources, ...(parsed.bonusResources || {}) }
+        bonusResources: { ...DEFAULT_STATE.bonusResources, ...(parsed.bonusResources || {}) },
+        activeRun: this.validateSnapshot(parsed.activeRun)
       };
     } catch {
       return structuredClone(DEFAULT_STATE);
@@ -58,9 +75,11 @@ class StorageSystem {
 
   save() {
     try {
+      this.data.lastSavedAt = Date.now();
       localStorage.setItem(SAVE_KEY, JSON.stringify(this.data));
+      return true;
     } catch {
-      // Ignore quota/storage errors
+      return false;
     }
   }
 
@@ -76,12 +95,14 @@ class StorageSystem {
   }
 
   getActiveRun() {
-    return this.data.activeRun;
+    return this.validateSnapshot(this.data.activeRun);
   }
 
   saveActiveRun(snapshot) {
-    this.data.activeRun = snapshot;
-    this.save();
+    const valid = this.validateSnapshot(snapshot);
+    if (!valid) return false;
+    this.data.activeRun = valid;
+    return this.save();
   }
 
   clearActiveRun() {
@@ -90,7 +111,7 @@ class StorageSystem {
   }
 
   recordResourceCollected(resourceId, amount) {
-    if (this.data.totals[resourceId] !== undefined) {
+    if (this.data.totals[resourceId] !== undefined && Number.isFinite(amount) && amount > 0) {
       this.data.totals[resourceId] += amount;
       this.save();
     }
@@ -107,8 +128,10 @@ class StorageSystem {
   }
 
   recordTimeSurvived(seconds) {
-    this.data.totals.timeSurvived += Math.floor(seconds);
-    this.save();
+    if (Number.isFinite(seconds) && seconds > 0) {
+      this.data.totals.timeSurvived += Math.floor(seconds);
+      this.save();
+    }
   }
 
   completeLevel(levelId, stats, rewards = {}) {
@@ -122,7 +145,6 @@ class StorageSystem {
     if (!prev || stats.elapsed < prev.elapsed) {
       this.data.bestLevelStats[levelId] = stats;
     }
-    // Store partial carry-over rewards (capped reasonably so progression feels rewarding without breaking difficulty)
     for (const [res, amt] of Object.entries(rewards)) {
       if (this.data.bonusResources[res] !== undefined) {
         this.data.bonusResources[res] = Math.min(25, Math.floor((this.data.bonusResources[res] || 0) + amt * 0.25));
