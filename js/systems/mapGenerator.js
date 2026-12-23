@@ -51,11 +51,12 @@ export function generateIslandMap(levelConfig) {
         grid[r][c] = TILES.HOT_ROCK;
       } else {
         const roll = rng();
-        if (roll < 0.1) {
+        const obsRate = levelConfig.obstacleRatio ?? 0.1;
+        if (roll < obsRate) {
           grid[r][c] = TILES.OBSIDIAN;
-        } else if (roll < 0.34 && r > rows * 0.42) {
+        } else if (roll < obsRate + 0.24 && r > rows * 0.42) {
           grid[r][c] = TILES.MOSS;
-        } else if (roll < 0.68) {
+        } else if (roll < obsRate + 0.58) {
           grid[r][c] = TILES.BASALT;
         } else {
           grid[r][c] = TILES.ASH;
@@ -98,6 +99,7 @@ export function generateIslandMap(levelConfig) {
 
   // Convert unreachable walkable tiles to obsidian/water or carve? Better: convert unreachable non-lava land to BASALT? No, only keep reachable cells for node spawns!
   const walkableCells = [];
+  const safeCells = [];
   const hotCells = [];
   const mossCells = [];
   const basaltCells = [];
@@ -107,6 +109,7 @@ export function generateIslandMap(levelConfig) {
     if (Math.hypot(c - spawnCol, r - spawnRow) < 2.2) continue;
     const t = grid[r][c];
     walkableCells.push({ c, r, t });
+    if (t !== TILES.HOT_ROCK) safeCells.push({ c, r, t });
     if (t === TILES.HOT_ROCK) hotCells.push({ c, r });
     if (t === TILES.MOSS || t === TILES.ASH) mossCells.push({ c, r });
     if (t === TILES.BASALT || t === TILES.ASH) basaltCells.push({ c, r });
@@ -115,8 +118,12 @@ export function generateIslandMap(levelConfig) {
   const used = new Set([`${spawnCol},${spawnRow}`]);
   const nodes = [];
 
-  const pickCell = (pool) => {
-    const candidates = pool.length > 0 ? pool : walkableCells;
+  const pickCell = (pool, nearSpawn = false) => {
+    let candidates = pool.length > 0 ? pool : (safeCells.length > 0 ? safeCells : walkableCells);
+    if (nearSpawn) {
+      const near = candidates.filter(cell => Math.hypot(cell.c - spawnCol, cell.r - spawnRow) <= 7);
+      if (near.length > 0) candidates = near;
+    }
     for (let tries = 0; tries < 40; tries++) {
       const cell = candidates[Math.floor(rng() * candidates.length)];
       if (!cell) break;
@@ -134,13 +141,14 @@ export function generateIslandMap(levelConfig) {
   for (const type of order) {
     const targetCount = counts[type] || 0;
     const def = NODE_TYPES[type];
-    let pool = walkableCells;
+    let pool = safeCells;
     if (type === 'crystals') pool = hotCells.length >= targetCount ? hotCells : walkableCells;
     else if (type === 'wood' || type === 'food') pool = mossCells;
     else if (type === 'stone' || type === 'iron') pool = basaltCells;
 
     for (let i = 0; i < targetCount; i++) {
-      const cell = pickCell(pool) || pickCell(walkableCells);
+      const preferNear = i === 0 && type !== 'crystals';
+      const cell = pickCell(pool, preferNear) || pickCell(safeCells) || pickCell(walkableCells);
       if (!cell) break;
       const isMineral = type === 'stone' || type === 'iron' || type === 'crystals';
       const rich = isMineral && rng() < 0.25;

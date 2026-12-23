@@ -9,16 +9,17 @@ export const LEVELS = [
     startMagma: 10,
     magmaRiseRate: 0.12,
     lavaRatio: 0.06,
+    obstacleRatio: 0.06,
     stormInterval: 0,
-    nodeCounts: { wood: 14, stone: 14, iron: 4, water: 6, food: 10, crystals: 0 },
+    nodeCounts: { wood: 15, stone: 15, iron: 4, water: 6, food: 11, crystals: 0 },
     startResources: { stone: 4, iron: 0, wood: 4, water: 15, crystals: 0, energy: 15, food: 12 },
     objectives: [
-      { id: 'l1_wood', type: 'collect', resource: 'wood', target: 10, label: 'Gather 10 Wood' },
-      { id: 'l1_stone', type: 'collect', resource: 'stone', target: 10, label: 'Mine 10 Stone' },
-      { id: 'l1_food', type: 'collect', resource: 'food', target: 6, label: 'Forage 6 Food' }
+      { id: 'l1_wood', type: 'collect', resource: 'wood', target: 10, label: 'Gather 10 Charwood' },
+      { id: 'l1_stone', type: 'collect', resource: 'stone', target: 10, label: 'Mine 10 Basalt Stone' },
+      { id: 'l1_food', type: 'collect', resource: 'food', target: 6, label: 'Forage 6 Ember Berries' }
     ],
     rewards: { stone: 12, wood: 12, food: 8 },
-    tip: 'Use the left joystick (or WASD) to explore. Tap MINE near trees, rocks, and berry bushes!'
+    tip: 'Move with the left joystick (or WASD). Tap MINE next to trees, boulders, and berry bushes!'
   },
   {
     id: 2,
@@ -30,16 +31,17 @@ export const LEVELS = [
     startMagma: 16,
     magmaRiseRate: 0.18,
     lavaRatio: 0.09,
+    obstacleRatio: 0.08,
     stormInterval: 0,
-    nodeCounts: { wood: 10, stone: 14, iron: 12, water: 6, food: 8, crystals: 2 },
+    nodeCounts: { wood: 10, stone: 14, iron: 13, water: 6, food: 8, crystals: 2 },
     startResources: { stone: 6, iron: 2, wood: 6, water: 16, crystals: 0, energy: 18, food: 12 },
     objectives: [
       { id: 'l2_iron', type: 'collect', resource: 'iron', target: 12, label: 'Mine 12 Iron Ore' },
       { id: 'l2_stone', type: 'collect', resource: 'stone', target: 12, label: 'Mine 12 Stone' },
-      { id: 'l2_tool', type: 'upgrade_tool', target: 2, label: 'Craft Iron Pickaxe (Tier 2)' }
+      { id: 'l2_tool', type: 'upgrade_tool', target: 2, label: 'Upgrade to Iron Pickaxe (T2)' }
     ],
     rewards: { iron: 10, energy: 15, stone: 10 },
-    tip: 'Open Bag / Upgrades to craft the Iron Pickaxe once you have 8 Stone, 8 Iron, and 4 Wood.'
+    tip: 'Open Bag → Tool & Suit (or Crafting) to forge the Iron Pickaxe once you hold 8 Stone, 8 Iron & 4 Wood.'
   },
   {
     id: 3,
@@ -51,16 +53,17 @@ export const LEVELS = [
     startMagma: 22,
     magmaRiseRate: 0.24,
     lavaRatio: 0.12,
+    obstacleRatio: 0.09,
     stormInterval: 0,
-    nodeCounts: { wood: 12, stone: 12, iron: 10, water: 3, food: 8, crystals: 3 },
+    nodeCounts: { wood: 12, stone: 12, iron: 10, water: 4, food: 8, crystals: 3 },
     startResources: { stone: 8, iron: 8, wood: 8, water: 8, crystals: 0, energy: 20, food: 12 },
     objectives: [
       { id: 'l3_condenser', type: 'build', building: 'water_collector', target: 1, label: 'Build 1 Water Condenser' },
       { id: 'l3_water', type: 'collect', resource: 'water', target: 14, label: 'Collect 14 Water' },
-      { id: 'l3_survive', type: 'survive', target: 40, label: 'Survive Heat for 40s' }
+      { id: 'l3_survive', type: 'survive', target: 40, label: 'Endure Drought Heat (40s)' }
     ],
     rewards: { water: 18, iron: 10, wood: 10 },
-    tip: 'Natural springs are scarce! Tap BUILD to place a Water Condenser and drink Water if you overheat.'
+    tip: 'Springs are scarce! Build a Water Condenser or craft Atmospheric Water Packs in Bag → Crafting.'
   },
   {
     id: 4,
@@ -72,6 +75,7 @@ export const LEVELS = [
     startMagma: 42,
     magmaRiseRate: 0.34,
     lavaRatio: 0.16,
+    obstacleRatio: 0.1,
     stormInterval: 42,
     nodeCounts: { wood: 10, stone: 15, iron: 12, water: 7, food: 8, crystals: 5 },
     startResources: { stone: 14, iron: 12, wood: 10, water: 14, crystals: 0, energy: 24, food: 12 },
@@ -93,6 +97,7 @@ export const LEVELS = [
     startMagma: 28,
     magmaRiseRate: 0.32,
     lavaRatio: 0.15,
+    obstacleRatio: 0.11,
     stormInterval: 38,
     nodeCounts: { wood: 14, stone: 14, iron: 12, water: 7, food: 9, crystals: 5 },
     startResources: { stone: 12, iron: 8, wood: 12, water: 14, crystals: 2, energy: 22, food: 10 },
@@ -114,6 +119,7 @@ export const LEVELS = [
     startMagma: 35,
     magmaRiseRate: 0.44,
     lavaRatio: 0.17,
+    obstacleRatio: 0.12,
     stormInterval: 34,
     nodeCounts: { wood: 10, stone: 14, iron: 15, water: 7, food: 8, crystals: 7 },
     startResources: { stone: 14, iron: 14, wood: 10, water: 14, crystals: 3, energy: 8, food: 12 },
@@ -135,6 +141,7 @@ export const LEVELS = [
     startMagma: 34,
     magmaRiseRate: 0.45,
     lavaRatio: 0.21,
+    obstacleRatio: 0.13,
     stormInterval: 32,
     nodeCounts: { wood: 10, stone: 12, iron: 14, water: 6, food: 8, crystals: 12 },
     startResources: { stone: 14, iron: 16, wood: 12, water: 16, crystals: 2, energy: 24, food: 14 },
@@ -156,6 +163,7 @@ export const LEVELS = [
     startMagma: 46,
     magmaRiseRate: 0.52,
     lavaRatio: 0.22,
+    obstacleRatio: 0.14,
     stormInterval: 22,
     nodeCounts: { wood: 10, stone: 16, iron: 14, water: 7, food: 8, crystals: 10 },
     startResources: { stone: 18, iron: 16, wood: 12, water: 16, crystals: 6, energy: 26, food: 14 },
@@ -177,6 +185,7 @@ export const LEVELS = [
     startMagma: 48,
     magmaRiseRate: 0.58,
     lavaRatio: 0.24,
+    obstacleRatio: 0.14,
     stormInterval: 20,
     nodeCounts: { wood: 9, stone: 14, iron: 16, water: 6, food: 7, crystals: 14 },
     startResources: { stone: 16, iron: 14, wood: 12, water: 14, crystals: 4, energy: 22, food: 12 },
@@ -199,6 +208,7 @@ export const LEVELS = [
     startMagma: 62,
     magmaRiseRate: 0.68,
     lavaRatio: 0.26,
+    obstacleRatio: 0.15,
     stormInterval: 18,
     nodeCounts: { wood: 10, stone: 16, iron: 16, water: 8, food: 8, crystals: 16 },
     startResources: { stone: 22, iron: 20, wood: 14, water: 18, crystals: 10, energy: 30, food: 16 },
