@@ -247,8 +247,15 @@ export class HUDController {
 
     if (state.nearNode) {
       const def = NODE_TYPES[state.nearNode.type];
-      const verb = def.resource === 'water' || def.resource === 'food' ? 'GET' : 'MINE';
-      this.lblMine.textContent = `${verb} ${RESOURCE_MAP[def.resource].short}`;
+      if (state.toolTier < def.minToolTier) {
+        this.lblMine.textContent = `🔒 T${def.minToolTier} TOOL`;
+      } else {
+        const verb = def.resource === 'water' || def.resource === 'food' ? 'GET' : 'MINE';
+        const pct = state.nearNode.hp < state.nearNode.maxHp
+          ? ` ${Math.round((1 - state.nearNode.hp / state.nearNode.maxHp) * 100)}%`
+          : '';
+        this.lblMine.textContent = `${verb} ${RESOURCE_MAP[def.resource].short}${pct}`;
+      }
       this.btnMine.classList.add('ready');
     } else {
       this.lblMine.textContent = 'MINE';

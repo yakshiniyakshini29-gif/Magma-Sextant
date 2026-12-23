@@ -179,19 +179,27 @@ export class GameScene extends window.Phaser.Scene {
       const x = (n.col + 0.5) * TILE_SIZE;
       const y = (n.row + 0.5) * TILE_SIZE;
       const sprite = this.add.image(x, y, `node_${n.type}`).setDepth(10);
-      const glow = n.type === 'crystals'
+      if (n.rich) sprite.setTint(0xfef08a);
+
+      const glow = (n.type === 'crystals' || n.rich)
         ? this.add.image(x, y, 'fx_glow')
-            .setTint(0x00e5ff)
+            .setTint(n.type === 'crystals' ? 0x00e5ff : 0xfbbf24)
             .setAlpha(0.36)
             .setScale(0.95)
             .setBlendMode(window.Phaser.BlendModes.ADD)
             .setDepth(9)
         : null;
 
-      const nodeObj = { ...n, x, y, sprite, glow };
+      // World-space mining progress bar (shown while damaged)
+      const barBg = this.add.rectangle(x, y - 24, 34, 5, 0x09090b, 0.85).setDepth(21).setVisible(false);
+      const barFill = this.add.rectangle(x - 16, y - 24, 32, 3, 0x38bdf8, 1).setOrigin(0, 0.5).setDepth(22).setVisible(false);
+
+      const nodeObj = { ...n, x, y, sprite, glow, barBg, barFill };
       if (nodeObj.hp <= 0) {
         sprite.setAlpha(0.22).setScale(0.75);
         if (glow) glow.setVisible(false);
+      } else if (nodeObj.hp < nodeObj.maxHp) {
+        this.updateNodeProgressBar(nodeObj);
       }
       this.nodes.push(nodeObj);
     }
@@ -270,6 +278,19 @@ export class GameScene extends window.Phaser.Scene {
         this.notifyUI();
       }
     }
+  }
+
+  updateNodeProgressBar(node) {
+    if (!node.barBg || !node.barFill) return;
+    if (node.hp <= 0 || node.hp >= node.maxHp) {
+      node.barBg.setVisible(false);
+      node.barFill.setVisible(false);
+      return;
+    }
+    const progress = window.Phaser.Math.Clamp(1 - node.hp / node.maxHp, 0.04, 1);
+    node.barBg.setVisible(true);
+    node.barFill.setVisible(true).setScale(progress, 1);
+    node.barFill.setFillStyle(node.rich ? 0xfbbf24 : 0x38bdf8);
   }
 
   showFloatingText = (x, y, text, color = '#f8fafc') => {
@@ -510,6 +531,7 @@ export class GameScene extends window.Phaser.Scene {
         type: n.type,
         col: n.col,
         row: n.row,
+        rich: Boolean(n.rich),
         hp: n.hp,
         maxHp: n.maxHp,
         respawnTimer: n.respawnTimer
@@ -565,7 +587,7 @@ export class GameScene extends window.Phaser.Scene {
     this.playerCtrl.update(dt, moveVec, this.suitTier, this.mapData.grid, this.nodes, nearBldg, this.buildings);
     this.updatePickups(dt);
 
-    // Node respawns
+    // Node respawns & progress bar sync
     for (const n of this.nodes) {
       if (n.hp <= 0 && n.respawnTimer > 0) {
         n.respawnTimer -= dt;
@@ -573,6 +595,7 @@ export class GameScene extends window.Phaser.Scene {
           n.hp = n.maxHp;
           n.sprite.setAlpha(1).setScale(1);
           if (n.glow) n.glow.setVisible(true);
+          this.updateNodeProgressBar(n);
         }
       }
     }

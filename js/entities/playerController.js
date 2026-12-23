@@ -214,14 +214,28 @@ export class PlayerController {
     const tool = TOOL_TIERS[toolTier - 1];
 
     if (tool.tier < def.minToolTier) {
+      const reqTool = TOOL_TIERS[def.minToolTier - 1];
       audio.playAlarm();
-      onFeedback(node.x, node.y, `Needs Tier ${def.minToolTier} Tool!`, '#fbbf24');
+      onFeedback(node.x, node.y, `Needs ${reqTool.name} (T${def.minToolTier})!`, '#fbbf24');
       return false;
     }
 
-    this.mineCooldown = 0.28;
+    const totalEnergyCost = (def.energyCost || 0) + (tool.energyPerSwing || 0);
+    let lowEnergy = false;
+    if (totalEnergyCost > 0) {
+      if ((resourceMgr.resources.energy || 0) >= totalEnergyCost) {
+        resourceMgr.spend({ energy: totalEnergyCost });
+      } else {
+        lowEnergy = true;
+      }
+    }
+
+    const baseDelay = def.hitDelay || 0.28;
+    const speedMult = tool.speedMult || 1.0;
+    this.mineCooldown = (baseDelay / speedMult) * (lowEnergy ? 1.35 : 1.0);
+
     audio.playMine(node.type);
-    this.playActionAnim('player_mine', 0.26);
+    this.playActionAnim('player_mine', Math.min(0.32, this.mineCooldown));
 
     this.scene.tweens.add({
       targets: this.sprite,
@@ -231,9 +245,12 @@ export class PlayerController {
       yoyo: true
     });
     this.scene.sparkEmitter?.setParticleTint(parseInt(def.color.replace('#', '0x'), 16));
-    this.scene.sparkEmitter?.emitParticleAt(node.x, node.y, 7);
+    this.scene.sparkEmitter?.emitParticleAt(node.x, node.y, node.rich ? 11 : 7);
 
-    node.hp -= tool.power;
+    const damage = tool.power * (lowEnergy ? 0.6 : 1.0);
+    node.hp -= damage;
+    this.scene.updateNodeProgressBar?.(node);
+
     this.scene.tweens.add({
       targets: node.sprite,
       x: node.x + 3,
@@ -242,25 +259,41 @@ export class PlayerController {
       repeat: 1
     });
 
+    if (lowEnergy && node.hp > 0) {
+      onFeedback(this.sprite.x, this.sprite.y - 12, 'Low Energy (Slow)', '#facc15');
+    }
+
     if (node.hp <= 0) {
       node.hp = 0;
       node.respawnTimer = node.type === 'water' && levelId === 3 ? 52 : 34;
       node.sprite.setAlpha(0.22).setScale(0.75);
       if (node.glow) node.glow.setVisible(false);
+      this.scene.updateNodeProgressBar?.(node);
 
       this.playActionAnim('player_collect', 0.28);
       const baseYield = Math.floor(Math.random() * (def.maxYield - def.minYield + 1)) + def.minYield;
-      const totalYield = baseYield + (tool.yieldBonus || 0);
+      const richBonus = node.rich ? 2 : 0;
+      const totalYield = baseYield + (tool.yieldBonus || 0) + richBonus;
       const { gained, capped } = resourceMgr.add(def.resource, totalYield, true, buildings);
       audio.playCollect();
 
       this.scene.spawnVisualPickupArc?.(node.x, node.y, def.resource);
 
+      let bonusMsg = '';
+      if (node.rich && def.bonusResource) {
+        const bAmt = def.bonusResource === 'energy' ? 3 : 1;
+        const bRes = resourceMgr.add(def.bonusResource, bAmt, true, buildings);
+        if (bRes.gained > 0) {
+          bonusMsg = ` +${bRes.gained} ${RESOURCE_MAP[def.bonusResource].short}`;
+        }
+      }
+
       const resMeta = RESOURCE_MAP[def.resource];
       if (capped && gained === 0) {
         onFeedback(node.x, node.y, 'Storage Full! Build Vault', '#f87171');
       } else {
-        onFeedback(node.x, node.y, `+${gained} ${resMeta.name}`, resMeta.color);
+        const prefix = node.rich ? '★ ' : '';
+        onFeedback(node.x, node.y, `${prefix}+${gained} ${resMeta.name}${bonusMsg}`, node.rich ? '#fbbf24' : resMeta.color);
       }
       return true;
     }

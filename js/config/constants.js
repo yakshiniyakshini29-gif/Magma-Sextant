@@ -47,7 +47,10 @@ export const NODE_TYPES = {
     minYield: 3,
     maxYield: 5,
     hp: 3,
+    hitDelay: 0.28,
+    energyCost: 0,
     minToolTier: 1,
+    bonusResource: 'iron',
     color: '#94a3b8'
   },
   iron: {
@@ -57,7 +60,10 @@ export const NODE_TYPES = {
     minYield: 2,
     maxYield: 4,
     hp: 5,
+    hitDelay: 0.34,
+    energyCost: 0.4,
     minToolTier: 1,
+    bonusResource: 'stone',
     color: '#e2e8f0'
   },
   wood: {
@@ -67,6 +73,8 @@ export const NODE_TYPES = {
     minYield: 3,
     maxYield: 5,
     hp: 3,
+    hitDelay: 0.26,
+    energyCost: 0,
     minToolTier: 1,
     color: '#d97706'
   },
@@ -77,6 +85,8 @@ export const NODE_TYPES = {
     minYield: 4,
     maxYield: 6,
     hp: 2,
+    hitDelay: 0.22,
+    energyCost: 0,
     minToolTier: 1,
     color: '#38bdf8'
   },
@@ -87,7 +97,10 @@ export const NODE_TYPES = {
     minYield: 2,
     maxYield: 3,
     hp: 7,
+    hitDelay: 0.38,
+    energyCost: 1.0,
     minToolTier: 2,
+    bonusResource: 'energy',
     color: '#00e5ff'
   },
   food: {
@@ -97,6 +110,8 @@ export const NODE_TYPES = {
     minYield: 3,
     maxYield: 4,
     hp: 2,
+    hitDelay: 0.22,
+    energyCost: 0,
     minToolTier: 1,
     color: '#fb7185'
   }
@@ -185,6 +200,8 @@ export const TOOL_TIERS = [
     tier: 1,
     name: 'Basalt Pick',
     power: 1,
+    speedMult: 1.0,
+    energyPerSwing: 0,
     yieldBonus: 0,
     desc: 'Basic starter tool. Slow on iron, cannot mine Crystals.',
     cost: null
@@ -193,6 +210,8 @@ export const TOOL_TIERS = [
     tier: 2,
     name: 'Iron Pickaxe',
     power: 2,
+    speedMult: 1.15,
+    energyPerSwing: 0,
     yieldBonus: 1,
     desc: 'Mines Iron & Stone 2x faster and unlocks Magma Crystal mining!',
     cost: { stone: 8, iron: 8, wood: 4 }
@@ -201,16 +220,20 @@ export const TOOL_TIERS = [
     tier: 3,
     name: 'Crystal Drill',
     power: 3.5,
+    speedMult: 1.35,
+    energyPerSwing: 0.4,
     yieldBonus: 2,
-    desc: 'High-speed drill with +2 bonus yield per node.',
+    desc: 'Powered drill (0.4 NRG/hit) with +35% speed & +2 yield.',
     cost: { iron: 14, crystals: 6, energy: 10 }
   },
   {
     tier: 4,
     name: 'Sextant Plasma Bore',
     power: 5,
+    speedMult: 1.6,
+    energyPerSwing: 0.7,
     yieldBonus: 3,
-    desc: 'Master volcanic extractor. Massive speed & +3 yield.',
+    desc: 'Master extractor (0.7 NRG/hit). +60% speed & +3 yield.',
     cost: { iron: 20, crystals: 14, energy: 20 }
   }
 ];

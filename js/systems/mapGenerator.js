@@ -142,13 +142,17 @@ export function generateIslandMap(levelConfig) {
     for (let i = 0; i < targetCount; i++) {
       const cell = pickCell(pool) || pickCell(walkableCells);
       if (!cell) break;
+      const isMineral = type === 'stone' || type === 'iron' || type === 'crystals';
+      const rich = isMineral && rng() < 0.25;
+      const maxHp = rich ? Math.ceil(def.hp * 1.45) : def.hp;
       nodes.push({
         id: `${type}_${i}`,
         type,
         col: cell.c,
         row: cell.r,
-        hp: def.hp,
-        maxHp: def.hp,
+        rich,
+        hp: maxHp,
+        maxHp,
         respawnTimer: 0
       });
     }
