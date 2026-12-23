@@ -7,14 +7,25 @@ export class TouchJoystick {
     this.bind();
   }
 
+  reset() {
+    this.activePointerId = null;
+    this.vec.x = 0;
+    this.vec.y = 0;
+    if (this.joyKnob) {
+      this.joyKnob.style.transform = 'translate(-50%, -50%)';
+    }
+    this.joyBase?.classList.remove('active');
+  }
+
   bind() {
     if (!this.joyBase || !this.joyKnob) return;
 
+    const deadzone = 0.12;
     const updateFromClient = (clientX, clientY) => {
       const rect = this.joyBase.getBoundingClientRect();
       const cx = rect.left + rect.width / 2;
       const cy = rect.top + rect.height / 2;
-      const maxR = rect.width * 0.38;
+      const maxR = Math.max(1, rect.width * 0.38);
       let dx = clientX - cx;
       let dy = clientY - cy;
       const dist = Math.hypot(dx, dy);
@@ -26,23 +37,17 @@ export class TouchJoystick {
 
       this.joyKnob.style.transform = `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))`;
 
-      const norm = Math.min(1, dist / maxR);
-      if (norm < 0.14) {
+      const rawNorm = Math.min(1, dist / maxR);
+      if (rawNorm < deadzone) {
         this.vec.x = 0;
         this.vec.y = 0;
       } else {
+        const remapped = (rawNorm - deadzone) / (1 - deadzone);
+        const curved = Math.pow(remapped, 1.15);
         const angle = Math.atan2(dy, dx);
-        this.vec.x = Math.cos(angle) * norm;
-        this.vec.y = Math.sin(angle) * norm;
+        this.vec.x = Math.cos(angle) * curved;
+        this.vec.y = Math.sin(angle) * curved;
       }
-    };
-
-    const reset = () => {
-      this.activePointerId = null;
-      this.vec.x = 0;
-      this.vec.y = 0;
-      this.joyKnob.style.transform = 'translate(-50%, -50%)';
-      this.joyBase.classList.remove('active');
     };
 
     this.joyBase.addEventListener('pointerdown', (e) => {
@@ -63,15 +68,15 @@ export class TouchJoystick {
       updateFromClient(e.clientX, e.clientY);
     });
 
-    this.joyBase.addEventListener('pointerup', (e) => {
+    const onRelease = (e) => {
       if (e.pointerId !== this.activePointerId) return;
       e.preventDefault();
-      reset();
-    });
+      this.reset();
+    };
 
-    this.joyBase.addEventListener('pointercancel', (e) => {
-      if (e.pointerId !== this.activePointerId) return;
-      reset();
-    });
+    this.joyBase.addEventListener('pointerup', onRelease);
+    this.joyBase.addEventListener('pointercancel', onRelease);
+    this.joyBase.addEventListener('lostpointercapture', onRelease);
+    window.addEventListener('blur', () => this.reset());
   }
 }

@@ -10,11 +10,15 @@ import {
 } from '../config/constants.js';
 import { audio } from '../systems/audio.js';
 
+const SOLID_NODE_TYPES = new Set(['stone', 'iron', 'wood', 'crystals']);
+
 export class PlayerController {
   constructor(scene, startX, startY) {
     this.scene = scene;
     this.facingAngle = 0;
     this.mineCooldown = 0;
+    this.vel = { x: 0, y: 0 };
+    this.currentSpeedRatio = 0;
 
     this.sprite = scene.physics.add.sprite(startX, startY, 'player_0');
     this.sprite.setDepth(20);
@@ -29,35 +33,112 @@ export class PlayerController {
   }
 
   stop() {
+    this.vel.x = 0;
+    this.vel.y = 0;
+    this.currentSpeedRatio = 0;
     if (this.sprite?.body) {
       this.sprite.body.setVelocity(0, 0);
     }
   }
 
-  canWalk(px, py, mapGrid) {
+  isBlockedAtPoint(px, py, mapGrid) {
+    const margin = TILE_SIZE * 0.5;
+    if (
+      px < margin ||
+      px > MAP_COLS * TILE_SIZE - margin ||
+      py < margin ||
+      py > MAP_ROWS * TILE_SIZE - margin
+    ) {
+      return true;
+    }
     const col = Math.floor(px / TILE_SIZE);
     const row = Math.floor(py / TILE_SIZE);
-    if (col < 0 || col >= MAP_COLS || row < 0 || row >= MAP_ROWS) return false;
+    if (col < 0 || col >= MAP_COLS || row < 0 || row >= MAP_ROWS) return true;
     const t = mapGrid[row][col];
-    return t !== TILES.WATER && t !== TILES.OBSIDIAN;
+    return t === TILES.WATER || t === TILES.OBSIDIAN;
   }
 
-  update(dt, moveVec, suitTier, mapGrid, nodes, nearBuilding) {
+  canOccupy(px, py, mapGrid, buildings = [], nodes = [], curX = px, curY = py) {
+    const halfW = 10;
+    const footY = py + 5;
+    const halfH = 8;
+
+    const corners = [
+      [px - halfW, footY - halfH],
+      [px + halfW, footY - halfH],
+      [px - halfW, footY + halfH],
+      [px + halfW, footY + halfH]
+    ];
+    for (const [cx, cy] of corners) {
+      if (this.isBlockedAtPoint(cx, cy, mapGrid)) return false;
+    }
+
+    // Solid building collision (allow escaping if already overlapping when placed)
+    for (const b of buildings) {
+      const distNew = Math.hypot(px - b.x, footY - b.y);
+      const distCur = Math.hypot(curX - b.x, (curY + 5) - b.y);
+      if (distNew < 21 && distNew < distCur) return false;
+    }
+
+    // Solid mineral/tree node collision
+    for (const n of nodes) {
+      if (n.hp <= 0 || !SOLID_NODE_TYPES.has(n.type)) continue;
+      const distNew = Math.hypot(px - n.x, footY - n.y);
+      const distCur = Math.hypot(curX - n.x, (curY + 5) - n.y);
+      if (distNew < 17 && distNew < distCur) return false;
+    }
+
+    return true;
+  }
+
+  update(dt, moveVec, suitTier, mapGrid, nodes, nearBuilding, buildings = []) {
     this.mineCooldown = Math.max(0, this.mineCooldown - dt);
 
     const suit = SUIT_TIERS[suitTier - 1];
-    const speed = 165 + (suit.speedBonus || 0);
-    const vx = moveVec.x * speed;
-    const vy = moveVec.y * speed;
+    const maxSpeed = 172 + (suit.speedBonus || 0);
 
-    const nextX = this.sprite.x + vx * dt;
-    const nextY = this.sprite.y + vy * dt;
+    const inputMag = Math.min(1, Math.hypot(moveVec.x, moveVec.y));
+    const hasInput = inputMag > 0.05;
+    const targetVx = hasInput ? moveVec.x * maxSpeed : 0;
+    const targetVy = hasInput ? moveVec.y * maxSpeed : 0;
 
-    const finalVx = this.canWalk(nextX, this.sprite.y, mapGrid) ? vx : 0;
-    const finalVy = this.canWalk(this.sprite.x, nextY, mapGrid) ? vy : 0;
+    // Smooth acceleration & natural deceleration
+    const rate = hasInput ? 14.0 : 17.5;
+    const blend = Math.min(1, rate * dt);
+    this.vel.x += (targetVx - this.vel.x) * blend;
+    this.vel.y += (targetVy - this.vel.y) * blend;
+
+    if (!hasInput && Math.hypot(this.vel.x, this.vel.y) < 5) {
+      this.vel.x = 0;
+      this.vel.y = 0;
+    }
+
+    const curX = this.sprite.x;
+    const curY = this.sprite.y;
+    const nextX = curX + this.vel.x * dt;
+    const nextY = curY + this.vel.y * dt;
+
+    let finalVx = 0;
+    let finalVy = 0;
+
+    if (this.canOccupy(nextX, curY, mapGrid, buildings, nodes, curX, curY)) {
+      finalVx = this.vel.x;
+    } else {
+      this.vel.x = 0;
+    }
+
+    const resolvedX = finalVx !== 0 ? nextX : curX;
+    if (this.canOccupy(resolvedX, nextY, mapGrid, buildings, nodes, curX, curY)) {
+      finalVy = this.vel.y;
+    } else {
+      this.vel.y = 0;
+    }
+
     this.sprite.body.setVelocity(finalVx, finalVy);
+    const actualSpeed = Math.hypot(finalVx, finalVy);
+    this.currentSpeedRatio = Math.min(1, actualSpeed / maxSpeed);
 
-    if (Math.hypot(finalVx, finalVy) > 12) {
+    if (actualSpeed > 10) {
       this.facingAngle = Math.atan2(finalVy, finalVx);
       this.sprite.play('player_walk', true);
       if (finalVx < -10) this.sprite.setFlipX(true);

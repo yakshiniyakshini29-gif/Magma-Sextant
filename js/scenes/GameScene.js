@@ -461,7 +461,7 @@ export class GameScene extends window.Phaser.Scene {
 
     const moveVec = this.inputSource ? this.inputSource.getMoveVector() : { x: 0, y: 0 };
     const nearBldg = this.findNearestBuilding(80);
-    this.playerCtrl.update(dt, moveVec, this.suitTier, this.mapData.grid, this.nodes, nearBldg);
+    this.playerCtrl.update(dt, moveVec, this.suitTier, this.mapData.grid, this.nodes, nearBldg, this.buildings);
 
     // Node respawns
     for (const n of this.nodes) {
