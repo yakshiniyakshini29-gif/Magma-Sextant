@@ -254,6 +254,8 @@ export class PlayerController {
       const { gained, capped } = resourceMgr.add(def.resource, totalYield, true, buildings);
       audio.playCollect();
 
+      this.scene.spawnVisualPickupArc?.(node.x, node.y, def.resource);
+
       const resMeta = RESOURCE_MAP[def.resource];
       if (capped && gained === 0) {
         onFeedback(node.x, node.y, 'Storage Full! Build Vault', '#f87171');

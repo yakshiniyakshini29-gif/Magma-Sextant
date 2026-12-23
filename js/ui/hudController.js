@@ -54,6 +54,8 @@ export class HUDController {
       chip.innerHTML = `<span>${r.icon}</span><span class="res-val" style="color:${r.color}">0</span><span class="res-cap"></span>`;
       this.resourceBar.appendChild(chip);
       this.resEls[r.id] = {
+        chip,
+        prevVal: null,
         val: chip.querySelector('.res-val'),
         cap: chip.querySelector('.res-cap')
       };
@@ -224,7 +226,14 @@ export class HUDController {
     for (const r of RESOURCES) {
       const el = this.resEls[r.id];
       if (!el) continue;
-      el.val.textContent = Math.floor(state.resources[r.id] || 0);
+      const qty = Math.floor(state.resources[r.id] || 0);
+      if (el.prevVal !== null && qty > el.prevVal) {
+        el.chip.classList.remove('res-gain');
+        void el.chip.offsetWidth;
+        el.chip.classList.add('res-gain');
+      }
+      el.prevVal = qty;
+      el.val.textContent = qty;
       el.cap.textContent = `/${state.maxCap}`;
     }
 

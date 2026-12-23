@@ -240,7 +240,10 @@ export class BuildingSystem {
         if (b.prodAccum >= 1) {
           const whole = Math.floor(b.prodAccum);
           b.prodAccum -= whole;
-          resourceMgr.add('energy', whole, true, this.buildings);
+          const res = resourceMgr.add('energy', whole, true, this.buildings);
+          if (res.gained > 0 && Math.random() < 0.35) {
+            this.scene.showFloatingText?.(b.x, b.y - 10, `+${res.gained} ⚡`, '#facc15');
+          }
         }
       }
       if (b.type === 'water_collector') {
@@ -251,7 +254,10 @@ export class BuildingSystem {
         if (b.prodAccum >= 1) {
           const whole = Math.floor(b.prodAccum);
           b.prodAccum -= whole;
-          resourceMgr.add('water', whole, true, this.buildings);
+          const res = resourceMgr.add('water', whole, true, this.buildings);
+          if (res.gained > 0 && Math.random() < 0.45) {
+            this.scene.showFloatingText?.(b.x, b.y - 10, `+${res.gained} 💧`, '#38bdf8');
+          }
         }
       }
       if (b.type === 'cooling_station') {

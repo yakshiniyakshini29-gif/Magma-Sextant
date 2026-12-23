@@ -68,9 +68,11 @@ export class GameScene extends window.Phaser.Scene {
     this.survivalSys = new SurvivalSystem(this, this.levelConfig, snap);
     this.buildingSys = new BuildingSystem(this, snap?.buildings || []);
 
-    // Nodes
+    // Nodes & ground pickups
     this.nodes = [];
     this.createNodes(snap ? snap.nodes : this.mapData.nodes);
+    this.pickups = [];
+    this.spawnInitialPickups();
 
     // Player Controller
     const startX = snap ? snap.playerX : (this.mapData.spawnCol + 0.5) * TILE_SIZE;
@@ -192,6 +194,81 @@ export class GameScene extends window.Phaser.Scene {
         if (glow) glow.setVisible(false);
       }
       this.nodes.push(nodeObj);
+    }
+  }
+
+  spawnInitialPickups() {
+    const types = ['stone', 'wood', 'water', 'food', 'energy', 'iron'];
+    if ((this.levelConfig.nodeCounts?.crystals || 0) > 0) types.push('crystals');
+    let placed = 0;
+    for (let i = 0; i < 40 && placed < 8; i++) {
+      const col = 3 + ((this.levelConfig.seed + i * 7) % (MAP_COLS - 6));
+      const row = 3 + ((this.levelConfig.seed + i * 11) % (MAP_ROWS - 6));
+      const t = this.mapData.grid[row]?.[col];
+      if (t !== TILES.ASH && t !== TILES.BASALT && t !== TILES.MOSS) continue;
+      if (this.nodes.some(n => n.col === col && n.row === row)) continue;
+      const resId = types[placed % types.length];
+      this.spawnGroundPickup((col + 0.5) * TILE_SIZE, (row + 0.5) * TILE_SIZE, resId, 2);
+      placed++;
+    }
+  }
+
+  spawnGroundPickup(x, y, resourceId, amount = 2) {
+    const sprite = this.add.image(x, y, `drop_${resourceId}`).setDepth(13);
+    this.tweens.add({
+      targets: sprite,
+      y: y - 5,
+      duration: 750,
+      yoyo: true,
+      repeat: -1,
+      ease: 'Sine.easeInOut'
+    });
+    this.pickups.push({ x, y, resourceId, amount, sprite });
+  }
+
+  spawnVisualPickupArc(fromX, fromY, resourceId) {
+    if (!this.player) return;
+    const orb = this.add.image(fromX, fromY, `drop_${resourceId}`).setDepth(36).setScale(1.15);
+    this.tweens.add({
+      targets: orb,
+      x: this.player.x,
+      y: this.player.y - 6,
+      scale: 0.65,
+      duration: 280,
+      ease: 'Quad.easeIn',
+      onComplete: () => {
+        if (orb.active) orb.destroy();
+      }
+    });
+  }
+
+  updatePickups(dt) {
+    if (!this.player || this.pickups.length === 0) return;
+    for (let i = this.pickups.length - 1; i >= 0; i--) {
+      const p = this.pickups[i];
+      const dist = window.Phaser.Math.Distance.Between(this.player.x, this.player.y, p.sprite.x, p.sprite.y);
+      if (dist < 88) {
+        const pullSpeed = 290;
+        const ang = Math.atan2(this.player.y - p.sprite.y, this.player.x - p.sprite.x);
+        p.sprite.x += Math.cos(ang) * pullSpeed * dt;
+        p.sprite.y += Math.sin(ang) * pullSpeed * dt;
+      }
+      if (dist < 24) {
+        const { gained, capped } = this.resourceMgr.add(p.resourceId, p.amount, true, this.buildings);
+        audio.playCollect();
+        this.playerCtrl?.playActionAnim('player_collect', 0.24);
+        this.sparkEmitter?.setParticleTint(0x38bdf8);
+        this.sparkEmitter?.emitParticleAt(this.player.x, this.player.y, 6);
+        if (capped && gained === 0) {
+          this.showFloatingText(this.player.x, this.player.y, 'Storage Full!', '#f87171');
+        } else {
+          this.showFloatingText(this.player.x, this.player.y, `+${gained} ${p.resourceId.toUpperCase()}`, '#38bdf8');
+        }
+        p.sprite.destroy();
+        this.pickups.splice(i, 1);
+        this.checkObjectives();
+        this.notifyUI();
+      }
     }
   }
 
@@ -486,6 +563,7 @@ export class GameScene extends window.Phaser.Scene {
     const moveVec = this.inputSource ? this.inputSource.getMoveVector() : { x: 0, y: 0 };
     const nearBldg = this.findNearestBuilding(80);
     this.playerCtrl.update(dt, moveVec, this.suitTier, this.mapData.grid, this.nodes, nearBldg, this.buildings);
+    this.updatePickups(dt);
 
     // Node respawns
     for (const n of this.nodes) {

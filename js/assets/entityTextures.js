@@ -369,4 +369,33 @@ export function generateFxTextures(scene) {
   ctx.arc(48, 48, 42, 0, Math.PI * 2);
   ctx.stroke();
   registerTexture(scene, 'fx_ring', c);
+
+  // Collectible drop orbs for all 7 resources
+  const dropColors = {
+    stone: '#94a3b8',
+    iron: '#e2e8f0',
+    wood: '#d97706',
+    water: '#38bdf8',
+    crystals: '#00e5ff',
+    energy: '#facc15',
+    food: '#fb7185'
+  };
+  for (const [resId, hex] of Object.entries(dropColors)) {
+    const dc = makeCanvas(22, 22);
+    const dctx = dc.getContext('2d');
+    drawRadialGlow(dctx, 11, 11, 2, 11, [
+      [0, hex],
+      [0.65, hex + 'aa'],
+      [1, 'rgba(0,0,0,0)']
+    ]);
+    dctx.fillStyle = hex;
+    dctx.beginPath();
+    dctx.arc(11, 11, 5.5, 0, Math.PI * 2);
+    dctx.fill();
+    dctx.fillStyle = '#ffffff';
+    dctx.beginPath();
+    dctx.arc(9.2, 9.2, 1.8, 0, Math.PI * 2);
+    dctx.fill();
+    registerTexture(scene, `drop_${resId}`, dc);
+  }
 }
