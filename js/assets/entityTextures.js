@@ -136,6 +136,8 @@ export function generateNodeTextures(scene) {
     ctx.beginPath();
     ctx.moveTo(14, 29); ctx.lineTo(17, 17); ctx.lineTo(26, 13); ctx.lineTo(29, 24);
     ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#cbd5e1';
+    ctx.fillRect(19, 15, 5, 3);
     ctx.strokeStyle = '#334155'; ctx.lineWidth = 2; ctx.stroke();
     registerTexture(scene, 'node_stone', c);
   }
@@ -195,8 +197,9 @@ export function generateNodeTextures(scene) {
   {
     const c = makeCanvas(S, S);
     const ctx = c.getContext('2d');
+    drawShadowEllipse(ctx, 24, 39, 15, 5, 0.36);
     drawRadialGlow(ctx, 24, 26, 2, 22, [
-      [0, 'rgba(0, 229, 255, 0.55)'],
+      [0, 'rgba(0, 229, 255, 0.62)'],
       [1, 'rgba(0, 229, 255, 0)']
     ]);
     const drawShard = (x, y, w, h, color) => {
@@ -213,7 +216,9 @@ export function generateNodeTextures(scene) {
     drawShard(17, 38, 14, 29, '#00e5ff');
     ctx.fillStyle = '#e0f2fe';
     ctx.beginPath();
-    ctx.moveTo(22, 25); ctx.lineTo(24, 12); ctx.lineTo(26, 25); ctx.closePath(); ctx.fill();
+    ctx.moveTo(22, 25); ctx.lineTo(24, 11); ctx.lineTo(26, 25); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(23, 15, 2, 4);
     registerTexture(scene, 'node_crystals', c);
   }
 
@@ -312,8 +317,9 @@ export function generateBuildingTextures(scene) {
   {
     const c = makeCanvas(B, B);
     const ctx = c.getContext('2d');
+    drawShadowEllipse(ctx, 28, 46, 20, 6, 0.38);
     drawRadialGlow(ctx, 28, 28, 4, 27, [
-      [0, 'rgba(56, 189, 248, 0.45)'],
+      [0, 'rgba(56, 189, 248, 0.52)'],
       [1, 'rgba(56, 189, 248, 0)']
     ]);
     ctx.fillStyle = '#0f172a';
@@ -324,6 +330,9 @@ export function generateBuildingTextures(scene) {
     ctx.fillStyle = '#e0f2fe';
     ctx.fillRect(26, 20, 4, 18);
     ctx.fillRect(19, 27, 18, 4);
+    ctx.fillStyle = '#7dd3fc';
+    ctx.fillRect(14, 15, 5, 3);
+    ctx.fillRect(37, 15, 5, 3);
     registerTexture(scene, 'bldg_cooling_station', c);
   }
 

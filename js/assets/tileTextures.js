@@ -43,15 +43,20 @@ export function generateTileTextures(scene) {
     const ctx = c.getContext('2d');
     ctx.fillStyle = '#36323a';
     ctx.fillRect(0, 0, S, S);
-    ctx.strokeStyle = '#252229';
+    ctx.fillStyle = '#2d2932';
+    ctx.fillRect(0, 0, S, 2);
+    ctx.fillRect(0, 0, 2, S);
+    ctx.strokeStyle = '#231f27';
     ctx.lineWidth = 2;
     ctx.beginPath();
     ctx.moveTo(4, 16); ctx.lineTo(20, 20); ctx.lineTo(30, 8);
     ctx.moveTo(20, 20); ctx.lineTo(28, 38); ctx.lineTo(44, 34);
     ctx.stroke();
-    ctx.fillStyle = '#47424d';
-    ctx.fillRect(8, 6, 8, 5);
-    ctx.fillRect(32, 22, 9, 6);
+    ctx.fillStyle = '#524c5a';
+    ctx.fillRect(8, 6, 9, 5);
+    ctx.fillRect(31, 22, 10, 6);
+    ctx.fillStyle = '#645e6e';
+    ctx.fillRect(9, 7, 4, 2);
     registerTexture(scene, 'tile_basalt', c);
   }
 
@@ -102,17 +107,20 @@ export function generateTileTextures(scene) {
   {
     const c = makeCanvas(S, S);
     const ctx = c.getContext('2d');
-    ctx.fillStyle = '#261818';
+    ctx.fillStyle = '#261717';
     ctx.fillRect(0, 0, S, S);
     ctx.strokeStyle = '#ff6b1a';
-    ctx.lineWidth = 2;
+    ctx.lineWidth = 2.4;
     ctx.beginPath();
     ctx.moveTo(6, 8); ctx.lineTo(18, 22); ctx.lineTo(12, 40);
     ctx.moveTo(18, 22); ctx.lineTo(38, 26); ctx.lineTo(44, 14);
     ctx.stroke();
-    ctx.strokeStyle = 'rgba(251, 191, 36, 0.55)';
+    ctx.strokeStyle = 'rgba(253, 224, 71, 0.72)';
     ctx.lineWidth = 1;
     ctx.stroke();
+    ctx.fillStyle = 'rgba(255, 107, 26, 0.55)';
+    ctx.fillRect(32, 10, 3, 3);
+    ctx.fillRect(9, 31, 2, 2);
     registerTexture(scene, 'tile_hot_rock', c);
   }
 
