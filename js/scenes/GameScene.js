@@ -456,6 +456,13 @@ export class GameScene extends window.Phaser.Scene {
     return res.ok;
   }
 
+  ventCoolWithEnergy() {
+    const res = this.resourceMgr.ventCoolWithEnergy(this.survivalSys);
+    this.showFloatingText(this.player.x, this.player.y, res.label, res.color);
+    this.notifyUI();
+    return res.ok;
+  }
+
   getMissionContext() {
     return {
       collected: this.collected,

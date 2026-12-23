@@ -37,6 +37,54 @@ export class ResourceManager {
     return BASE_CAPACITY + bonus;
   }
 
+  getInventorySummary(buildings = []) {
+    const cap = this.getMaxCapacity(buildings);
+    const keys = ['stone', 'iron', 'wood', 'water', 'crystals', 'energy', 'food'];
+    let totalStored = 0;
+    for (const k of keys) {
+      totalStored += Math.floor(this.resources[k] || 0);
+    }
+    const totalCap = cap * keys.length;
+
+    let energyGen = 0;
+    let energyUse = 0;
+    let waterGen = 0;
+    for (const b of buildings) {
+      const def = BUILDINGS[b.type];
+      if (!def) continue;
+      if (b.type === 'generator') energyGen += def.energyGen * b.level;
+      if (b.type === 'water_collector') {
+        energyUse += def.energyUse;
+        waterGen += def.productionRate * b.level;
+      }
+      if (b.type === 'cooling_station') {
+        energyUse += def.energyUse * (1 + (b.level - 1) * 0.3);
+      }
+    }
+
+    return {
+      cap,
+      totalStored,
+      totalCap,
+      fillPct: Math.round((totalStored / Math.max(1, totalCap)) * 100),
+      netRates: {
+        energy: Number((energyGen - energyUse).toFixed(2)),
+        water: Number(waterGen.toFixed(2))
+      }
+    };
+  }
+
+  ventCoolWithEnergy(survival) {
+    if ((this.resources.energy || 0) < 4) {
+      audio.playAlarm();
+      return { ok: false, label: 'Need 4 Energy!', color: '#facc15' };
+    }
+    this.resources.energy -= 4;
+    survival.temperature = Math.max(30, survival.temperature - 14);
+    audio.playConsume('water');
+    return { ok: true, label: '-14°C Cryo Pulse', color: '#facc15' };
+  }
+
   canAfford(cost) {
     if (!cost) return true;
     for (const [res, amt] of Object.entries(cost)) {

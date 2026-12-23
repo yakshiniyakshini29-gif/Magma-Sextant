@@ -168,25 +168,40 @@ export class ModalController {
   renderInventoryModal() {
     const s = this.getScene();
     if (!s) return;
-    const cap = s.getMaxCapacity();
-    document.getElementById('inv-cap-banner').textContent =
-      `Storage Capacity: ${cap} per resource (Build Storage Vaults to expand)`;
+    const summary = s.resourceMgr.getInventorySummary(s.buildings);
+    const cap = summary.cap;
+    const nrgNet = summary.netRates.energy;
+    const wtrNet = summary.netRates.water;
+    document.getElementById('inv-cap-banner').innerHTML =
+      `<div>📦 Storage: <strong>${summary.totalStored} / ${summary.totalCap}</strong> (${summary.fillPct}% full • Cap ${cap}/type)</div>` +
+      `<div style="font-size:11px;margin-top:3px;color:#94a3b8">Net Grid: <strong style="color:${nrgNet >= 0 ? '#34d399' : '#f87171'}">${nrgNet >= 0 ? '+' : ''}${nrgNet} ⚡/s</strong> • <strong style="color:#38bdf8">+${wtrNet} 💧/s</strong></div>`;
 
     const grid = document.getElementById('inv-grid');
     grid.innerHTML = '';
     for (const r of RESOURCES) {
       const qty = Math.floor(s.resources[r.id] || 0);
+      const gathered = Math.floor(s.collected[r.id] || 0);
+      const pct = Math.min(100, Math.round((qty / Math.max(1, cap)) * 100));
+      const fillClass = pct >= 100 ? 'full' : pct >= 80 ? 'high' : '';
       const card = document.createElement('div');
       card.className = 'info-card';
+
       let actionHtml = '';
       if (r.id === 'water') {
-        actionHtml = `<button class="btn-crystal small" data-consume="water">💧 Drink (-24°C, +8HP | Cost 2)</button>`;
+        actionHtml = `<button class="btn-crystal small" data-consume="water" ${qty < 2 ? 'disabled' : ''}>💧 Drink (-24°C, +8HP | 2)</button>`;
       } else if (r.id === 'food') {
-        actionHtml = `<button class="btn-primary small" data-consume="food">🍖 Eat (+26HP | Cost 2)</button>`;
+        actionHtml = `<button class="btn-primary small" data-consume="food" ${qty < 2 ? 'disabled' : ''}>🍖 Eat (+26HP | 2)</button>`;
+      } else if (r.id === 'energy') {
+        actionHtml = `<button class="btn-accent small" data-consume="energy" ${qty < 4 ? 'disabled' : ''}>⚡ Suit Vent (-14°C | 4)</button>`;
+      } else if (pct >= 90) {
+        actionHtml = `<button class="btn-secondary small" data-open-build="1">📦 Near Cap — Build Vault</button>`;
       }
+
       card.innerHTML = `
         <h4><span>${r.icon} ${r.name}</span><span style="color:${r.color}">${qty} / ${cap}</span></h4>
+        <div class="inv-bar-track"><div class="inv-bar-fill ${fillClass}" style="width:${pct}%;background:${r.color}"></div></div>
         <p>${r.purpose}</p>
+        <div class="inv-meta"><span>Sector Mined: <strong>${gathered}</strong></span><span>${pct}%</span></div>
         ${actionHtml}
       `;
       card.querySelector('[data-consume="water"]')?.addEventListener('click', () => {
@@ -196,6 +211,14 @@ export class ModalController {
       card.querySelector('[data-consume="food"]')?.addEventListener('click', () => {
         s.consumeFood();
         this.renderInventoryModal();
+      });
+      card.querySelector('[data-consume="energy"]')?.addEventListener('click', () => {
+        s.ventCoolWithEnergy();
+        this.renderInventoryModal();
+      });
+      card.querySelector('[data-open-build]')?.addEventListener('click', () => {
+        this.modalInv.classList.add('hidden');
+        this.openBuild();
       });
       grid.appendChild(card);
     }
