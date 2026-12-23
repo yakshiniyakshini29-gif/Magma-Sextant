@@ -128,6 +128,8 @@ export class ModalController {
     audio.playClick();
     s.setPaused(true);
     renderFn(s);
+    const card = modalEl.querySelector('.panel-card');
+    if (card) card.scrollTop = 0;
     modalEl.classList.remove('hidden');
   }
 

@@ -111,7 +111,12 @@ export class GameScene extends window.Phaser.Scene {
       }
     });
 
-    this.scale.on('resize', () => this.updateCameraZoom());
+    this.handleResize = () => this.updateCameraZoom();
+    this.scale.on('resize', this.handleResize);
+    this.events.once('shutdown', () => {
+      this.scale.off('resize', this.handleResize);
+      this.playerCtrl?.stop();
+    });
 
     this.isActiveRun = true;
     this.notifyUI();
@@ -678,7 +683,11 @@ export class GameScene extends window.Phaser.Scene {
       return;
     }
 
-    this.checkObjectives();
+    const objectives = this.missionSys.getAllProgress(this.getMissionContext());
+    if (objectives.length > 0 && objectives.every(o => o.progress.current >= o.progress.target)) {
+      this.triggerVictory();
+      return;
+    }
 
     this.autosaveTimer += dt;
     if (this.autosaveTimer >= 8) {
@@ -686,10 +695,10 @@ export class GameScene extends window.Phaser.Scene {
       this.saveSnapshot();
     }
 
-    this.notifyUI();
+    this.notifyUI(objectives);
   }
 
-  notifyUI() {
+  notifyUI(precomputedObjectives = null) {
     this.onStateUpdate?.({
       level: this.levelConfig,
       resources: this.resources,
@@ -705,7 +714,7 @@ export class GameScene extends window.Phaser.Scene {
       nearNode: this.findNearestNode(76),
       nearBuilding: this.findNearestBuilding(80),
       placementType: this.placementType,
-      objectives: this.missionSys.getAllProgress(this.getMissionContext())
+      objectives: precomputedObjectives || this.missionSys.getAllProgress(this.getMissionContext())
     });
   }
 }

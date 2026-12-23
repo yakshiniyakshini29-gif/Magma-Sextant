@@ -1,4 +1,4 @@
-const CACHE_NAME = 'magma-sextant-v2';
+const CACHE_NAME = 'magma-sextant-v3';
 const ASSETS = [
   './',
   './index.html',
