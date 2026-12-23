@@ -3,9 +3,12 @@ import { GameScene } from './scenes/GameScene.js';
 import { InputController } from './controls/inputController.js';
 import { UIManager } from './ui/uiManager.js';
 
-// Prevent accidental pinch-zoom / context menu on mobile
+// Prevent accidental pinch-zoom, double-tap zoom, & context menu on mobile
 document.addEventListener('gesturestart', (e) => e.preventDefault());
 document.addEventListener('contextmenu', (e) => e.preventDefault());
+document.addEventListener('touchmove', (e) => {
+  if (e.touches.length > 1) e.preventDefault();
+}, { passive: false });
 
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {

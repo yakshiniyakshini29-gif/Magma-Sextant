@@ -33,6 +33,8 @@ export class HUDController {
 
     this.btnMine = document.getElementById('btn-mine');
     this.lblMine = document.getElementById('lbl-mine');
+    this.btnInteract = document.getElementById('btn-interact');
+    this.lblInteract = document.getElementById('lbl-interact');
     this.btnUpgrade = document.getElementById('btn-upgrade');
     this.lblUpgrade = document.getElementById('lbl-upgrade');
     this.placementBar = document.getElementById('placement-bar');
@@ -57,60 +59,120 @@ export class HUDController {
     }
   }
 
-  bindEvents() {
-    document.getElementById('btn-hud-inv').addEventListener('click', () => this.onOpenInventory());
-    document.getElementById('btn-hud-map').addEventListener('click', () => this.onOpenMap());
-    document.getElementById('btn-hud-pause').addEventListener('click', () => this.onTogglePause());
+  bindTouchButton(el, handler, { vibeMs = 12, holdRepeatMs = 0, playClickSound = false } = {}) {
+    if (!el) return;
+    let activePointerId = null;
+    let repeatTimer = null;
+    let lastPointerAt = 0;
 
-    document.getElementById('btn-mission-toggle').addEventListener('click', () => {
-      this.missionBox.classList.toggle('collapsed');
-    });
+    const trigger = () => {
+      audio.init();
+      if (playClickSound) audio.playClick();
+      if (vibeMs > 0) this.touchControls.vibrate(vibeMs);
+      handler();
+    };
 
-    this.btnMine.addEventListener('pointerdown', (e) => {
+    const clearHold = () => {
+      activePointerId = null;
+      el.classList.remove('is-pressed');
+      if (repeatTimer) {
+        clearInterval(repeatTimer);
+        repeatTimer = null;
+      }
+    };
+
+    el.addEventListener('pointerdown', (e) => {
       e.preventDefault();
       e.stopPropagation();
-      audio.init();
-      this.touchControls.vibrate(12);
-      this.getScene()?.performMineAction();
+      if (activePointerId !== null) return;
+      activePointerId = e.pointerId;
+      lastPointerAt = performance.now();
+      el.classList.add('is-pressed');
+      try {
+        el.setPointerCapture(e.pointerId);
+      } catch {}
+      trigger();
+      if (holdRepeatMs > 0) {
+        repeatTimer = setInterval(() => {
+          if (activePointerId !== null) handler();
+        }, holdRepeatMs);
+      }
     });
 
-    document.getElementById('btn-build').addEventListener('click', (e) => {
+    el.addEventListener('pointerup', (e) => {
+      if (e.pointerId !== activePointerId) return;
+      e.preventDefault();
+      clearHold();
+    });
+    el.addEventListener('pointercancel', clearHold);
+    el.addEventListener('lostpointercapture', clearHold);
+
+    // Fallback for programmatic .click() or assistive activation
+    el.addEventListener('click', (e) => {
       e.stopPropagation();
-      audio.init();
-      audio.playClick();
-      this.onOpenBuild();
+      if (performance.now() - lastPointerAt < 450) return;
+      trigger();
     });
+  }
 
-    this.btnUpgrade.addEventListener('click', (e) => {
-      e.stopPropagation();
-      audio.init();
-      this.touchControls.vibrate(14);
-      this.getScene()?.upgradeNearestBuilding();
-    });
+  bindEvents() {
+    this.bindTouchButton(document.getElementById('btn-hud-inv'), () => this.onOpenInventory(), { vibeMs: 10 });
+    this.bindTouchButton(document.getElementById('btn-hud-map'), () => this.onOpenMap(), { vibeMs: 10 });
+    this.bindTouchButton(document.getElementById('btn-hud-pause'), () => this.onTogglePause(), { vibeMs: 10 });
 
-    document.getElementById('btn-use-water').addEventListener('click', (e) => {
-      e.stopPropagation();
-      audio.init();
-      this.touchControls.vibrate(10);
-      this.getScene()?.consumeWater();
-    });
+    this.bindTouchButton(
+      document.getElementById('btn-mission-toggle'),
+      () => this.missionBox.classList.toggle('collapsed'),
+      { vibeMs: 6 }
+    );
 
-    document.getElementById('btn-use-food').addEventListener('click', (e) => {
-      e.stopPropagation();
-      audio.init();
-      this.touchControls.vibrate(10);
-      this.getScene()?.consumeFood();
-    });
+    this.bindTouchButton(
+      this.btnMine,
+      () => this.getScene()?.performMineAction(),
+      { vibeMs: 12, holdRepeatMs: 300 }
+    );
 
-    document.getElementById('btn-confirm-build').addEventListener('click', () => {
-      this.touchControls.vibrate(16);
-      this.getScene()?.confirmBuild();
-    });
+    this.bindTouchButton(
+      this.btnInteract,
+      () => this.getScene()?.performInteractAction(),
+      { vibeMs: 12 }
+    );
 
-    document.getElementById('btn-cancel-build').addEventListener('click', () => {
-      audio.playClick();
-      this.getScene()?.cancelPlacementMode();
-    });
+    this.bindTouchButton(
+      document.getElementById('btn-build'),
+      () => this.onOpenBuild(),
+      { vibeMs: 10, playClickSound: true }
+    );
+
+    this.bindTouchButton(
+      this.btnUpgrade,
+      () => this.getScene()?.upgradeNearestBuilding(),
+      { vibeMs: 14 }
+    );
+
+    this.bindTouchButton(
+      document.getElementById('btn-use-water'),
+      () => this.getScene()?.consumeWater(),
+      { vibeMs: 10 }
+    );
+
+    this.bindTouchButton(
+      document.getElementById('btn-use-food'),
+      () => this.getScene()?.consumeFood(),
+      { vibeMs: 10 }
+    );
+
+    this.bindTouchButton(
+      document.getElementById('btn-confirm-build'),
+      () => this.getScene()?.confirmBuild(),
+      { vibeMs: 16 }
+    );
+
+    this.bindTouchButton(
+      document.getElementById('btn-cancel-build'),
+      () => this.getScene()?.cancelPlacementMode(),
+      { vibeMs: 8, playClickSound: true }
+    );
   }
 
   show() {
@@ -179,6 +241,20 @@ export class HUDController {
     } else {
       this.lblMine.textContent = 'MINE';
       this.btnMine.classList.remove('ready');
+    }
+
+    if (state.placementType) {
+      this.lblInteract.textContent = 'PLACE';
+      this.btnInteract.classList.add('ready');
+    } else if (state.nearBuilding) {
+      this.lblInteract.textContent = BUILDINGS[state.nearBuilding.type].short.toUpperCase();
+      this.btnInteract.classList.add('ready');
+    } else if (state.nearNode) {
+      this.lblInteract.textContent = 'GATHER';
+      this.btnInteract.classList.add('ready');
+    } else {
+      this.lblInteract.textContent = 'USE';
+      this.btnInteract.classList.remove('ready');
     }
 
     this.lblUpgrade.textContent = state.nearBuilding ? `LV.${state.nearBuilding.level}+` : 'UPGRADE';

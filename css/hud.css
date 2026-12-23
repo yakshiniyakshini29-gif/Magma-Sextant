@@ -133,8 +133,8 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  min-width: 46px;
-  min-height: 44px;
+  min-width: 48px;
+  min-height: 46px;
   padding: 4px 7px;
   border-radius: 12px;
   background: var(--panel-bg);
@@ -142,7 +142,9 @@
   color: var(--text);
   font-size: 17px;
   cursor: pointer;
+  touch-action: none;
   box-shadow: 0 3px 10px rgba(0, 0, 0, 0.5);
+  transition: transform 0.07s ease, background 0.1s ease;
 }
 
 .hud-icon-btn small {
@@ -151,8 +153,10 @@
   color: var(--crystal);
 }
 
-.hud-icon-btn:active {
-  transform: scale(0.93);
+.hud-icon-btn:active,
+.hud-icon-btn.is-pressed {
+  transform: scale(0.91);
+  background: rgba(56, 189, 248, 0.22);
 }
 
 /* MISSION BOX */
@@ -311,7 +315,8 @@
   display: flex;
   align-items: center;
   gap: 5px;
-  padding: 7px 12px;
+  min-height: 38px;
+  padding: 7px 13px;
   border-radius: 999px;
   border: 1px solid rgba(255, 255, 255, 0.25);
   background: var(--panel-bg);
@@ -319,16 +324,19 @@
   font-size: 13px;
   font-weight: 800;
   cursor: pointer;
+  touch-action: none;
+  transition: transform 0.07s ease, filter 0.1s ease;
 }
 
 .quick-btn.water { border-color: var(--crystal); color: #bae6fd; }
 .quick-btn.food { border-color: #fb7185; color: #fecdd3; }
-.quick-btn:active { transform: scale(0.92); }
+.quick-btn:active,
+.quick-btn.is-pressed { transform: scale(0.9); filter: brightness(1.25); }
 
 .main-actions {
   display: flex;
   align-items: flex-end;
-  gap: 10px;
+  gap: 9px;
 }
 
 .act-btn {
@@ -340,12 +348,15 @@
   border: 2px solid rgba(255, 255, 255, 0.28);
   color: #fff;
   cursor: pointer;
+  touch-action: none;
   box-shadow: 0 6px 16px rgba(0, 0, 0, 0.65);
-  transition: transform 0.08s ease;
+  transition: transform 0.07s ease, box-shadow 0.1s ease, filter 0.1s ease;
 }
 
-.act-btn:active {
-  transform: scale(0.9);
+.act-btn:active,
+.act-btn.is-pressed {
+  transform: scale(0.89);
+  filter: brightness(1.22);
 }
 
 .act-btn.primary {
@@ -356,15 +367,24 @@
 }
 
 .act-btn.primary.ready {
-  box-shadow: 0 0 22px rgba(56, 189, 248, 0.8);
+  box-shadow: 0 0 22px rgba(56, 189, 248, 0.85);
   border-color: var(--crystal);
 }
 
 .act-btn.secondary {
-  width: 64px;
-  height: 64px;
+  width: 62px;
+  height: 62px;
   background: linear-gradient(145deg, #1e293b, #0f172a);
   border-color: rgba(56, 189, 248, 0.55);
+}
+
+.act-btn.secondary.interact {
+  border-color: rgba(251, 191, 36, 0.6);
+}
+
+.act-btn.secondary.ready {
+  box-shadow: 0 0 16px rgba(251, 191, 36, 0.75);
+  border-color: var(--gold);
 }
 
 .act-ico { font-size: 22px; line-height: 1.1; }

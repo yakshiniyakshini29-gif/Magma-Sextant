@@ -248,6 +248,28 @@ export class GameScene extends window.Phaser.Scene {
     return ok;
   }
 
+  performInteractAction() {
+    if (this.paused || this.ended) return false;
+    if (this.buildingSys.placementType) {
+      return this.confirmBuild();
+    }
+    const nearNode = this.findNearestNode(76);
+    if (nearNode) {
+      return this.performMineAction();
+    }
+    const nearB = this.findNearestBuilding(80);
+    if (nearB) {
+      if (nearB.hp < nearB.maxHp || nearB.level < 3) {
+        return this.upgradeBuilding(nearB);
+      }
+      audio.playClick();
+      this.showFloatingText(nearB.x, nearB.y, `Lv.${nearB.level} (${Math.round(nearB.hp)}/${nearB.maxHp} HP)`, '#38bdf8');
+      return true;
+    }
+    this.showFloatingText(this.player.x, this.player.y, 'Nothing nearby to interact', '#94a3b8');
+    return false;
+  }
+
   enterPlacementMode(buildingType) {
     if (this.buildingSys.enterPlacementMode(buildingType)) {
       this.notifyUI();
