@@ -1,8 +1,12 @@
-const CACHE_NAME = 'magma-sextant-v1';
+const CACHE_NAME = 'magma-sextant-v2';
 const ASSETS = [
   './',
   './index.html',
   './css/styles.css',
+  './css/base.css',
+  './css/hud.css',
+  './css/menus.css',
+  './css/responsive.css',
   './lib/phaser.min.js',
   './manifest.webmanifest',
   './icons/icon.svg',
@@ -11,13 +15,26 @@ const ASSETS = [
   './js/main.js',
   './js/config/constants.js',
   './js/config/levels.js',
+  './js/assets/textureUtils.js',
+  './js/assets/tileTextures.js',
+  './js/assets/entityTextures.js',
+  './js/assets/textureFactory.js',
+  './js/controls/touchJoystick.js',
+  './js/controls/keyboardControls.js',
+  './js/controls/inputController.js',
+  './js/entities/playerController.js',
   './js/systems/audio.js',
   './js/systems/storage.js',
-  './js/systems/textures.js',
   './js/systems/mapGenerator.js',
+  './js/systems/resourceManager.js',
+  './js/systems/missionSystem.js',
+  './js/systems/buildingSystem.js',
+  './js/systems/survivalSystem.js',
   './js/scenes/BootScene.js',
   './js/scenes/GameScene.js',
-  './js/ui/touchControls.js',
+  './js/ui/hudController.js',
+  './js/ui/menuController.js',
+  './js/ui/modalController.js',
   './js/ui/uiManager.js'
 ];
 

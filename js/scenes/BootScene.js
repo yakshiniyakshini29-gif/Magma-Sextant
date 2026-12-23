@@ -1,4 +1,4 @@
-import { generateAllTextures } from '../systems/textures.js';
+import { generateAllTextures } from '../assets/textureFactory.js';
 
 export class BootScene extends window.Phaser.Scene {
   constructor() {

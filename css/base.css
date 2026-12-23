@@ -1,0 +1,89 @@
+:root {
+  --bg-dark: #0d090a;
+  --panel-bg: rgba(20, 13, 15, 0.92);
+  --card-bg: rgba(31, 20, 23, 0.96);
+  --magma: #ff6b1a;
+  --lava: #e62e2d;
+  --crystal: #38bdf8;
+  --gold: #fbbf24;
+  --emerald: #34d399;
+  --text: #f8fafc;
+  --muted: #a1a1aa;
+  --border: rgba(255, 107, 26, 0.35);
+}
+
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--bg-dark);
+  color: var(--text);
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  touch-action: none;
+  overscroll-behavior: none;
+}
+
+#game-container {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 1;
+}
+
+#game-container canvas {
+  display: block;
+  touch-action: none;
+}
+
+.hidden {
+  display: none !important;
+}
+
+button {
+  font-family: inherit;
+}
+
+.btn-primary, .btn-accent, .btn-secondary, .btn-crystal, .btn-danger {
+  width: 100%;
+  min-height: 46px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  border: none;
+  font-size: 14px;
+  font-weight: 800;
+  cursor: pointer;
+  color: #fff;
+  transition: transform 0.08s ease, opacity 0.15s ease;
+}
+
+.btn-primary.small, .btn-secondary.small, .btn-accent.small, .btn-crystal.small {
+  width: auto;
+  min-height: 36px;
+  padding: 6px 12px;
+  font-size: 12px;
+}
+
+.btn-primary { background: linear-gradient(90deg, #ea580c, #dc2626); box-shadow: 0 4px 16px rgba(234, 88, 12, 0.45); }
+.btn-accent { background: linear-gradient(90deg, #f59e0b, #ea580c); }
+.btn-secondary { background: rgba(255, 255, 255, 0.09); border: 1px solid rgba(255, 255, 255, 0.16); }
+.btn-crystal { background: linear-gradient(90deg, #0284c7, #0ea5e9); }
+.btn-danger { background: rgba(220, 38, 38, 0.25); border: 1px solid #ef4444; color: #fecaca; }
+
+button:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+}
+
+button:not(:disabled):active {
+  transform: scale(0.97);
+}

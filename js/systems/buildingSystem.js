@@ -1,0 +1,283 @@
+import {
+  TILE_SIZE,
+  MAP_COLS,
+  MAP_ROWS,
+  TILES,
+  BUILDINGS
+} from '../config/constants.js';
+import { audio } from './audio.js';
+import { storage } from './storage.js';
+
+export class BuildingSystem {
+  constructor(scene, initialBuildings = []) {
+    this.scene = scene;
+    this.buildings = [];
+    this.placementType = null;
+    this.placementCell = null;
+
+    this.ghostSprite = scene.add.image(0, 0, 'bldg_shelter').setDepth(25).setAlpha(0.65).setVisible(false);
+    this.ghostRing = scene.add.image(0, 0, 'fx_ring').setDepth(24).setScale(0.7).setVisible(false);
+
+    for (const b of initialBuildings) {
+      this.spawnBuildingSprite(b);
+    }
+  }
+
+  spawnBuildingSprite(bData) {
+    const def = BUILDINGS[bData.type];
+    const x = (bData.col + 0.5) * TILE_SIZE;
+    const y = (bData.row + 0.5) * TILE_SIZE;
+    const sprite = this.scene.add.image(x, y, `bldg_${bData.type}`).setDepth(14);
+    if (bData.level > 1) {
+      sprite.setScale(1 + (bData.level - 1) * 0.08);
+    }
+    const badge = this.scene.add.text(x, y - 28, `Lv.${bData.level}`, {
+      fontSize: '11px',
+      fontFamily: 'system-ui, sans-serif',
+      fontStyle: 'bold',
+      color: '#f8fafc',
+      backgroundColor: '#0f172a',
+      padding: { x: 4, y: 1 }
+    }).setOrigin(0.5).setDepth(22);
+
+    let aura = null;
+    if (bData.type === 'cooling_station') {
+      aura = this.scene.add.image(x, y, 'fx_glow')
+        .setTint(0x38bdf8)
+        .setAlpha(0.38)
+        .setScale(1.8)
+        .setBlendMode(window.Phaser.BlendModes.ADD)
+        .setDepth(5);
+    } else if (bData.type === 'shelter') {
+      aura = this.scene.add.image(x, y, 'fx_glow')
+        .setTint(0xfbbf24)
+        .setAlpha(0.32)
+        .setScale(1.6)
+        .setBlendMode(window.Phaser.BlendModes.ADD)
+        .setDepth(5);
+    }
+
+    this.buildings.push({
+      ...bData,
+      x,
+      y,
+      maxHp: def.maxHp * bData.level,
+      hp: bData.hp ?? def.maxHp * bData.level,
+      sprite,
+      badge,
+      aura,
+      prodAccum: 0
+    });
+  }
+
+  findNearest(px, py, maxDist = 76) {
+    let best = null;
+    let bestD = maxDist;
+    for (const b of this.buildings) {
+      const d = window.Phaser.Math.Distance.Between(px, py, b.x, b.y);
+      if (d < bestD) {
+        bestD = d;
+        best = b;
+      }
+    }
+    return best;
+  }
+
+  enterPlacementMode(buildingType) {
+    if (!BUILDINGS[buildingType]) return false;
+    this.placementType = buildingType;
+    this.placementCell = null;
+    return true;
+  }
+
+  cancelPlacementMode() {
+    this.placementType = null;
+    this.placementCell = null;
+    this.ghostSprite.setVisible(false);
+    this.ghostRing.setVisible(false);
+  }
+
+  setPlacementCellFromPointer(worldX, worldY) {
+    if (!this.placementType) return;
+    this.placementCell = {
+      col: Math.floor(worldX / TILE_SIZE),
+      row: Math.floor(worldY / TILE_SIZE)
+    };
+  }
+
+  getPlacementTargetCell(playerX, playerY, facingAngle) {
+    if (this.placementCell) return this.placementCell;
+    return {
+      col: Math.floor((playerX + Math.cos(facingAngle) * TILE_SIZE * 1.15) / TILE_SIZE),
+      row: Math.floor((playerY + Math.sin(facingAngle) * TILE_SIZE * 1.15) / TILE_SIZE)
+    };
+  }
+
+  isValidBuildCell(col, row, playerX, playerY, mapGrid, nodes) {
+    if (col < 1 || col >= MAP_COLS - 1 || row < 1 || row >= MAP_ROWS - 1) return false;
+    const t = mapGrid[row][col];
+    if (t === TILES.WATER || t === TILES.LAVA || t === TILES.OBSIDIAN) return false;
+    const cx = (col + 0.5) * TILE_SIZE;
+    const cy = (row + 0.5) * TILE_SIZE;
+    if (window.Phaser.Math.Distance.Between(playerX, playerY, cx, cy) > TILE_SIZE * 4.0) return false;
+    if (nodes.some(n => n.col === col && n.row === row && n.hp > 0)) return false;
+    if (this.buildings.some(b => b.col === col && b.row === row)) return false;
+    return true;
+  }
+
+  updateGhostPreview(playerX, playerY, facingAngle, mapGrid, nodes) {
+    if (!this.placementType) {
+      this.ghostSprite.setVisible(false);
+      this.ghostRing.setVisible(false);
+      return;
+    }
+    const cell = this.getPlacementTargetCell(playerX, playerY, facingAngle);
+    const valid = this.isValidBuildCell(cell.col, cell.row, playerX, playerY, mapGrid, nodes);
+    const gx = (cell.col + 0.5) * TILE_SIZE;
+    const gy = (cell.row + 0.5) * TILE_SIZE;
+    this.ghostSprite.setVisible(true).setTexture(`bldg_${this.placementType}`).setPosition(gx, gy);
+    this.ghostSprite.setTint(valid ? 0x86efac : 0xfca5a5);
+    this.ghostRing.setVisible(true).setPosition(gx, gy).setTint(valid ? 0x22c55e : 0xef4444);
+  }
+
+  confirmBuild({ playerX, playerY, facingAngle, mapGrid, nodes, resourceMgr, onFeedback }) {
+    if (!this.placementType) return false;
+    const def = BUILDINGS[this.placementType];
+    if (!resourceMgr.canAfford(def.cost)) {
+      audio.playAlarm();
+      onFeedback(playerX, playerY, 'Insufficient Resources!', '#f87171');
+      return false;
+    }
+    const cell = this.getPlacementTargetCell(playerX, playerY, facingAngle);
+    if (!this.isValidBuildCell(cell.col, cell.row, playerX, playerY, mapGrid, nodes)) {
+      audio.playAlarm();
+      onFeedback(playerX, playerY, 'Invalid Build Spot!', '#fbbf24');
+      return false;
+    }
+
+    resourceMgr.spend(def.cost);
+    const bData = {
+      id: `${this.placementType}_${Date.now()}_${Math.floor(Math.random() * 999)}`,
+      type: this.placementType,
+      col: cell.col,
+      row: cell.row,
+      level: 1,
+      hp: def.maxHp
+    };
+    this.spawnBuildingSprite(bData);
+    storage.recordBuilding();
+    audio.playBuild();
+
+    const bx = (cell.col + 0.5) * TILE_SIZE;
+    const by = (cell.row + 0.5) * TILE_SIZE;
+    this.scene.sparkEmitter?.setParticleTint(0x38bdf8);
+    this.scene.sparkEmitter?.emitParticleAt(bx, by, 14);
+    onFeedback(bx, by, `Built ${def.short}!`, '#34d399');
+
+    this.cancelPlacementMode();
+    return true;
+  }
+
+  getUpgradeCost(b) {
+    const def = BUILDINGS[b.type];
+    const cost = {};
+    for (const [res, amt] of Object.entries(def.upgradeCostBase)) {
+      cost[res] = Math.ceil(amt * b.level);
+    }
+    return cost;
+  }
+
+  upgradeBuilding(b, resourceMgr, onFeedback) {
+    const def = BUILDINGS[b.type];
+    if (b.level >= 3) {
+      if (b.hp < b.maxHp && resourceMgr.canAfford({ stone: 3, iron: 2 })) {
+        resourceMgr.spend({ stone: 3, iron: 2 });
+        b.hp = b.maxHp;
+        audio.playBuild();
+        onFeedback(b.x, b.y, 'Repaired!', '#34d399');
+        return true;
+      }
+      onFeedback(b.x, b.y, `${def.short} Max Level!`, '#fbbf24');
+      return false;
+    }
+
+    const cost = this.getUpgradeCost(b);
+    if (!resourceMgr.canAfford(cost)) {
+      audio.playAlarm();
+      onFeedback(b.x, b.y, 'Need more resources to upgrade', '#f87171');
+      return false;
+    }
+
+    resourceMgr.spend(cost);
+    b.level += 1;
+    b.maxHp = def.maxHp * b.level;
+    b.hp = b.maxHp;
+    b.badge.setText(`Lv.${b.level}`);
+    b.sprite.setScale(1 + (b.level - 1) * 0.08);
+    storage.recordUpgrade();
+    audio.playUpgrade();
+
+    this.scene.sparkEmitter?.setParticleTint(0xfbbf24);
+    this.scene.sparkEmitter?.emitParticleAt(b.x, b.y, 16);
+    onFeedback(b.x, b.y, `${def.short} Lv.${b.level}!`, '#fbbf24');
+    return true;
+  }
+
+  update(dt, playerX, playerY, resourceMgr) {
+    let netMagmaCool = 0;
+    let inShelter = false;
+    let nearCooler = false;
+
+    for (const b of this.buildings) {
+      const def = BUILDINGS[b.type];
+      const d = window.Phaser.Math.Distance.Between(playerX, playerY, b.x, b.y);
+
+      if (b.type === 'shelter' && d <= def.coolRadius) {
+        inShelter = true;
+      }
+      if (b.type === 'generator') {
+        b.prodAccum += def.energyGen * b.level * dt;
+        if (b.prodAccum >= 1) {
+          const whole = Math.floor(b.prodAccum);
+          b.prodAccum -= whole;
+          resourceMgr.add('energy', whole, true, this.buildings);
+        }
+      }
+      if (b.type === 'water_collector') {
+        const hasNrg = (resourceMgr.resources.energy || 0) >= def.energyUse * dt;
+        if (hasNrg) resourceMgr.resources.energy -= def.energyUse * dt;
+        const rate = def.productionRate * b.level * (hasNrg ? 1 : 0.45);
+        b.prodAccum += rate * dt;
+        if (b.prodAccum >= 1) {
+          const whole = Math.floor(b.prodAccum);
+          b.prodAccum -= whole;
+          resourceMgr.add('water', whole, true, this.buildings);
+        }
+      }
+      if (b.type === 'cooling_station') {
+        const nrgNeed = def.energyUse * (1 + (b.level - 1) * 0.3) * dt;
+        if ((resourceMgr.resources.energy || 0) >= nrgNeed) {
+          resourceMgr.resources.energy -= nrgNeed;
+          netMagmaCool += def.magmaCoolRate * b.level;
+          if (d <= def.coolRadius) nearCooler = true;
+        }
+      }
+      if (b.type === 'barrier') {
+        netMagmaCool += 0.12 * b.level;
+      }
+    }
+
+    return { netMagmaCool, inShelter, nearCooler };
+  }
+
+  serialize() {
+    return this.buildings.map(b => ({
+      id: b.id,
+      type: b.type,
+      col: b.col,
+      row: b.row,
+      level: b.level,
+      hp: b.hp
+    }));
+  }
+}

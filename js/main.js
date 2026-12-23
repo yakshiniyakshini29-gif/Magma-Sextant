@@ -1,6 +1,6 @@
 import { BootScene } from './scenes/BootScene.js';
 import { GameScene } from './scenes/GameScene.js';
-import { TouchControls } from './ui/touchControls.js';
+import { InputController } from './controls/inputController.js';
 import { UIManager } from './ui/uiManager.js';
 
 // Prevent accidental pinch-zoom / context menu on mobile
@@ -17,7 +17,7 @@ let uiManager = null;
 let touchControls = null;
 
 window.__onPhaserBooted = (game) => {
-  touchControls = new TouchControls({
+  touchControls = new InputController({
     onMine: () => game.scene.getScene('GameScene')?.performMineAction(),
     onBuildToggle: () => uiManager?.openBuildModal(),
     onUpgrade: () => game.scene.getScene('GameScene')?.upgradeNearestBuilding(),
