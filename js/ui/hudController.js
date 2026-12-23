@@ -15,6 +15,7 @@ export class HUDController {
     this.onOpenBuild = onOpenBuild;
     this.onTogglePause = onTogglePause;
     this.lastHudTick = 0;
+    this.lastPlacementType = null;
 
     this.hud = document.getElementById('hud');
     this.barHealth = document.getElementById('bar-health');
@@ -190,8 +191,10 @@ export class HUDController {
 
   update(state) {
     const now = performance.now();
-    if (now - this.lastHudTick < 110) return;
+    const placementChanged = state.placementType !== this.lastPlacementType;
+    if (!placementChanged && now - this.lastHudTick < 110) return;
     this.lastHudTick = now;
+    this.lastPlacementType = state.placementType;
 
     const hp = Math.round(state.health);
     this.barHealth.style.width = `${hp}%`;

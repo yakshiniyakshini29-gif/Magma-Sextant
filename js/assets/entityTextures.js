@@ -1,64 +1,123 @@
 import { TILE_SIZE } from '../config/constants.js';
 import { makeCanvas, registerTexture, drawRoundedRect, drawShadowEllipse, drawRadialGlow } from './textureUtils.js';
 
+function drawExplorerFrame(scene, key, {
+  bob = 0,
+  legOff = 0,
+  leanX = 0,
+  toolAngle = -0.65,
+  toolColor = '#38bdf8',
+  visorColor = '#0ea5e9',
+  suitTint = '#e2e8f0',
+  packColor = '#ea580c',
+  hurtFlash = false
+} = {}) {
+  const c = makeCanvas(40, 40);
+  const ctx = c.getContext('2d');
+
+  drawShadowEllipse(ctx, 20, 35, 11, 4.5, 0.42);
+
+  // Legs
+  ctx.fillStyle = hurtFlash ? '#7f1d1d' : '#334155';
+  ctx.fillRect(13 + leanX * 0.3, 27 + legOff * 0.5, 5, 7);
+  ctx.fillRect(22 + leanX * 0.3, 27 - legOff * 0.5, 5, 7);
+
+  // Backpack thermal tank
+  ctx.fillStyle = packColor;
+  drawRoundedRect(ctx, 11 + leanX * 0.5, 14 + bob, 18, 12, 4);
+  ctx.fill();
+
+  // Torso suit
+  ctx.fillStyle = suitTint;
+  drawRoundedRect(ctx, 12 + leanX, 16 + bob, 16, 13, 4);
+  ctx.fill();
+  ctx.fillStyle = hurtFlash ? '#ef4444' : '#f97316';
+  ctx.fillRect(14 + leanX, 19 + bob, 12, 3);
+
+  // Helmet
+  ctx.fillStyle = hurtFlash ? '#fecaca' : '#f8fafc';
+  ctx.beginPath();
+  ctx.arc(20 + leanX, 11 + bob, 8.5, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = '#334155';
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+
+  // Glowing visor
+  ctx.fillStyle = visorColor;
+  drawRoundedRect(ctx, 14 + leanX, 8.5 + bob, 12, 5.5, 2.5);
+  ctx.fill();
+  ctx.fillStyle = hurtFlash ? '#fca5a5' : '#bae6fd';
+  ctx.fillRect(16 + leanX, 9.5 + bob, 5, 1.5);
+
+  // Tool in hand rotated around shoulder/hand pivot
+  const hx = 27 + leanX;
+  const hy = 22 + bob;
+  const tx = hx + Math.cos(toolAngle) * 10;
+  const ty = hy + Math.sin(toolAngle) * 10;
+  ctx.strokeStyle = '#94a3b8';
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.moveTo(hx, hy);
+  ctx.lineTo(tx, ty);
+  ctx.stroke();
+
+  const perp = toolAngle + Math.PI / 2;
+  ctx.strokeStyle = toolColor;
+  ctx.lineWidth = 2.2;
+  ctx.beginPath();
+  ctx.moveTo(tx - Math.cos(perp) * 3.5, ty - Math.sin(perp) * 3.5);
+  ctx.lineTo(tx + Math.cos(perp) * 3.5, ty + Math.sin(perp) * 3.5);
+  ctx.stroke();
+
+  registerTexture(scene, key, c);
+}
+
 export function generatePlayerTextures(scene) {
+  // Idle frames
+  drawExplorerFrame(scene, 'player_idle_0', { bob: 0, visorColor: '#0ea5e9' });
+  drawExplorerFrame(scene, 'player_idle_1', { bob: -0.9, visorColor: '#38bdf8' });
+
+  // Walk frames (keep player_0..3 keys for compatibility)
+  const walkLegs = [0, 2.5, 0, -2.5];
+  const walkBobs = [0, -1.5, 0, -1.5];
   for (let f = 0; f < 4; f++) {
-    const c = makeCanvas(40, 40);
-    const ctx = c.getContext('2d');
-    const bob = f % 2 === 1 ? -1.5 : 0;
-    const legOff = f === 1 ? 2 : f === 3 ? -2 : 0;
-
-    drawShadowEllipse(ctx, 20, 35, 11, 4.5, 0.42);
-
-    // Legs
-    ctx.fillStyle = '#334155';
-    ctx.fillRect(13, 27 + legOff * 0.5, 5, 7);
-    ctx.fillRect(22, 27 - legOff * 0.5, 5, 7);
-
-    // Backpack thermal tank
-    ctx.fillStyle = '#ea580c';
-    drawRoundedRect(ctx, 11, 14 + bob, 18, 12, 4);
-    ctx.fill();
-
-    // Torso suit
-    ctx.fillStyle = '#e2e8f0';
-    drawRoundedRect(ctx, 12, 16 + bob, 16, 13, 4);
-    ctx.fill();
-    ctx.fillStyle = '#f97316';
-    ctx.fillRect(14, 19 + bob, 12, 3);
-
-    // Helmet
-    ctx.fillStyle = '#f8fafc';
-    ctx.beginPath();
-    ctx.arc(20, 11 + bob, 8.5, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.strokeStyle = '#334155';
-    ctx.lineWidth = 1.5;
-    ctx.stroke();
-
-    // Glowing cyan visor
-    ctx.fillStyle = '#0ea5e9';
-    drawRoundedRect(ctx, 14, 8.5 + bob, 12, 5.5, 2.5);
-    ctx.fill();
-    ctx.fillStyle = '#7dd3fc';
-    ctx.fillRect(16, 9.5 + bob, 5, 1.5);
-
-    // Tool in hand
-    ctx.strokeStyle = '#94a3b8';
-    ctx.lineWidth = 2.5;
-    ctx.beginPath();
-    ctx.moveTo(28, 22 + bob);
-    ctx.lineTo(35, 14 + bob);
-    ctx.stroke();
-    ctx.strokeStyle = '#38bdf8';
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.moveTo(32, 11 + bob);
-    ctx.lineTo(37, 16 + bob);
-    ctx.stroke();
-
-    registerTexture(scene, `player_${f}`, c);
+    drawExplorerFrame(scene, `player_${f}`, {
+      bob: walkBobs[f],
+      legOff: walkLegs[f],
+      toolAngle: -0.65 + (f === 1 ? 0.15 : f === 3 ? -0.15 : 0)
+    });
   }
+
+  // Run frames
+  const runLegs = [1.5, 4, -1.5, -4];
+  const runBobs = [-0.5, -2.4, -0.5, -2.4];
+  for (let f = 0; f < 4; f++) {
+    drawExplorerFrame(scene, `player_run_${f}`, {
+      bob: runBobs[f],
+      legOff: runLegs[f],
+      leanX: 1.5,
+      toolAngle: -0.45 + (f % 2 === 1 ? 0.3 : -0.2)
+    });
+  }
+
+  // Mining swing frames
+  drawExplorerFrame(scene, 'player_mine_0', { bob: -1.5, leanX: -1, toolAngle: -1.85 });
+  drawExplorerFrame(scene, 'player_mine_1', { bob: 1.0, leanX: 2, toolAngle: 0.25, toolColor: '#fde047' });
+  drawExplorerFrame(scene, 'player_mine_2', { bob: 0, leanX: 1, toolAngle: -0.25 });
+
+  // Collect frames
+  drawExplorerFrame(scene, 'player_collect_0', { bob: 1.2, leanX: 1.5, toolAngle: 0.4, packColor: '#0284c7' });
+  drawExplorerFrame(scene, 'player_collect_1', { bob: -1.0, leanX: 0.5, toolAngle: -0.8, packColor: '#38bdf8' });
+
+  // Build frames
+  drawExplorerFrame(scene, 'player_build_0', { bob: -1, leanX: 1, toolAngle: -1.4, toolColor: '#fbbf24' });
+  drawExplorerFrame(scene, 'player_build_1', { bob: 1, leanX: 2, toolAngle: 0.15, toolColor: '#fbbf24' });
+  drawExplorerFrame(scene, 'player_build_2', { bob: 0, leanX: 1, toolAngle: -0.55, toolColor: '#34d399' });
+
+  // Damage frames
+  drawExplorerFrame(scene, 'player_hurt_0', { bob: -1.5, leanX: -2, visorColor: '#ef4444', hurtFlash: true });
+  drawExplorerFrame(scene, 'player_hurt_1', { bob: 0.5, leanX: 1, visorColor: '#f87171', hurtFlash: true });
 }
 
 export function generateNodeTextures(scene) {

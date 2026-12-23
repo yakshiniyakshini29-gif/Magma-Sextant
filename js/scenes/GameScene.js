@@ -292,6 +292,7 @@ export class GameScene extends window.Phaser.Scene {
       onFeedback: this.showFloatingText
     });
     if (built) {
+      this.playerCtrl?.playActionAnim('player_build', 0.32);
       this.checkObjectives();
       this.saveSnapshot();
       this.notifyUI();
@@ -315,6 +316,7 @@ export class GameScene extends window.Phaser.Scene {
   upgradeBuilding(b) {
     const ok = this.buildingSys.upgradeBuilding(b, this.resourceMgr, this.showFloatingText);
     if (ok) {
+      this.playerCtrl?.playActionAnim('player_build', 0.32);
       this.checkObjectives();
       this.saveSnapshot();
       this.notifyUI();

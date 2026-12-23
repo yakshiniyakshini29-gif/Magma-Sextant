@@ -65,6 +65,7 @@ export class SurvivalSystem {
         if (pDist < 42) {
           this.health = Math.max(0, this.health - 14);
           this.temperature = Math.min(100, this.temperature + 10);
+          this.scene.playerCtrl?.playActionAnim('player_hurt', 0.34);
           onFeedback(player.x, player.y, '-14 HP Meteor!', '#ef4444');
         }
 
@@ -143,6 +144,7 @@ export class SurvivalSystem {
       this.burnCooldown = 0.7;
       this.health = Math.max(0, this.health - 12);
       audio.playAlarm();
+      this.scene.playerCtrl?.playActionAnim('player_hurt', 0.34);
       onFeedback(player.x, player.y, '-12 HP LAVA!', '#ef4444');
     }
 

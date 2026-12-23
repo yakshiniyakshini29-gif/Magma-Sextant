@@ -20,16 +20,32 @@ export class PlayerController {
     this.vel = { x: 0, y: 0 };
     this.currentSpeedRatio = 0;
 
-    this.sprite = scene.physics.add.sprite(startX, startY, 'player_0');
+    this.sprite = scene.physics.add.sprite(startX, startY, 'player_idle_0');
     this.sprite.setDepth(20);
     this.sprite.setCollideWorldBounds(true);
     this.sprite.body.setSize(22, 22);
     this.sprite.body.setOffset(9, 14);
+    this.actionAnimLock = 0;
+    this.currentAnimKey = 'player_idle';
+    this.sprite.play('player_idle');
 
     this.glow = scene.add.image(startX, startY, 'fx_glow');
     this.glow.setTint(0x38bdf8).setAlpha(0.28).setScale(1.4).setBlendMode(window.Phaser.BlendModes.ADD).setDepth(18);
 
     this.targetRing = scene.add.image(0, 0, 'fx_ring').setDepth(12).setScale(0.62).setVisible(false);
+  }
+
+  playActionAnim(animKey, durationSec = 0.28) {
+    if (!this.sprite || !this.scene.anims.exists(animKey)) return;
+    this.actionAnimLock = Math.max(this.actionAnimLock, durationSec);
+    this.currentAnimKey = animKey;
+    this.sprite.play(animKey, false);
+    if (animKey === 'player_hurt') {
+      this.sprite.setTint(0xff6b6b);
+      this.scene.time.delayedCall(260, () => {
+        if (this.sprite?.active) this.sprite.clearTint();
+      });
+    }
   }
 
   stop() {
@@ -38,6 +54,9 @@ export class PlayerController {
     this.currentSpeedRatio = 0;
     if (this.sprite?.body) {
       this.sprite.body.setVelocity(0, 0);
+    }
+    if (this.sprite?.active) {
+      this.sprite.play('player_idle', true);
     }
   }
 
@@ -93,6 +112,7 @@ export class PlayerController {
 
   update(dt, moveVec, suitTier, mapGrid, nodes, nearBuilding, buildings = []) {
     this.mineCooldown = Math.max(0, this.mineCooldown - dt);
+    this.actionAnimLock = Math.max(0, this.actionAnimLock - dt);
 
     const suit = SUIT_TIERS[suitTier - 1];
     const maxSpeed = 172 + (suit.speedBonus || 0);
@@ -140,12 +160,20 @@ export class PlayerController {
 
     if (actualSpeed > 10) {
       this.facingAngle = Math.atan2(finalVy, finalVx);
-      this.sprite.play('player_walk', true);
       if (finalVx < -10) this.sprite.setFlipX(true);
       else if (finalVx > 10) this.sprite.setFlipX(false);
-    } else {
-      this.sprite.stop();
-      this.sprite.setTexture('player_0');
+    }
+
+    // Smooth locomotion vs action animation state transitions
+    if (this.actionAnimLock <= 0) {
+      let desiredAnim = 'player_idle';
+      if (this.currentSpeedRatio >= 0.72) desiredAnim = 'player_run';
+      else if (actualSpeed > 10) desiredAnim = 'player_walk';
+
+      if (this.currentAnimKey !== desiredAnim || !this.sprite.anims.isPlaying) {
+        this.currentAnimKey = desiredAnim;
+        this.sprite.play(desiredAnim, true);
+      }
     }
 
     this.glow.setPosition(this.sprite.x, this.sprite.y);
@@ -193,11 +221,12 @@ export class PlayerController {
 
     this.mineCooldown = 0.28;
     audio.playMine(node.type);
+    this.playActionAnim('player_mine', 0.26);
 
     this.scene.tweens.add({
       targets: this.sprite,
-      scaleX: 1.15,
-      scaleY: 0.9,
+      scaleX: 1.12,
+      scaleY: 0.92,
       duration: 90,
       yoyo: true
     });
@@ -219,6 +248,7 @@ export class PlayerController {
       node.sprite.setAlpha(0.22).setScale(0.75);
       if (node.glow) node.glow.setVisible(false);
 
+      this.playActionAnim('player_collect', 0.28);
       const baseYield = Math.floor(Math.random() * (def.maxYield - def.minYield + 1)) + def.minYield;
       const totalYield = baseYield + (tool.yieldBonus || 0);
       const { gained, capped } = resourceMgr.add(def.resource, totalYield, true, buildings);
