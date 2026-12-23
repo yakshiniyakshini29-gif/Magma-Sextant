@@ -15,15 +15,17 @@ export class BuildingSystem {
     this.placementType = null;
     this.placementCell = null;
 
-    this.ghostSprite = scene.add.image(0, 0, 'bldg_shelter').setDepth(25).setAlpha(0.65).setVisible(false);
+    this.ghostRadius = scene.add.circle(0, 0, 120, 0x38bdf8, 0.08).setStrokeStyle(1.5, 0x38bdf8, 0.45).setDepth(22).setVisible(false);
+    this.ghostGrid = scene.add.rectangle(0, 0, TILE_SIZE - 2, TILE_SIZE - 2, 0x22c55e, 0.16).setStrokeStyle(2, 0x22c55e, 0.9).setDepth(23).setVisible(false);
+    this.ghostSprite = scene.add.image(0, 0, 'bldg_shelter').setDepth(25).setAlpha(0.68).setVisible(false);
     this.ghostRing = scene.add.image(0, 0, 'fx_ring').setDepth(24).setScale(0.7).setVisible(false);
 
     for (const b of initialBuildings) {
-      this.spawnBuildingSprite(b);
+      this.spawnBuildingSprite(b, 0);
     }
   }
 
-  spawnBuildingSprite(bData) {
+  spawnBuildingSprite(bData, constructSec = 0) {
     const def = BUILDINGS[bData.type];
     const x = (bData.col + 0.5) * TILE_SIZE;
     const y = (bData.row + 0.5) * TILE_SIZE;
@@ -31,7 +33,10 @@ export class BuildingSystem {
     if (bData.level > 1) {
       sprite.setScale(1 + (bData.level - 1) * 0.08);
     }
-    const badge = this.scene.add.text(x, y - 28, `Lv.${bData.level}`, {
+    if (constructSec > 0) {
+      sprite.setAlpha(0.58);
+    }
+    const badge = this.scene.add.text(x, y - 28, constructSec > 0 ? 'BUILD 0%' : `Lv.${bData.level}`, {
       fontSize: '11px',
       fontFamily: 'system-ui, sans-serif',
       fontStyle: 'bold',
@@ -40,18 +45,21 @@ export class BuildingSystem {
       padding: { x: 4, y: 1 }
     }).setOrigin(0.5).setDepth(22);
 
+    const progBg = this.scene.add.rectangle(x, y + 27, 38, 5, 0x09090b, 0.85).setDepth(22).setVisible(constructSec > 0);
+    const progFill = this.scene.add.rectangle(x - 18, y + 27, 36, 3, 0x34d399, 1).setOrigin(0, 0.5).setDepth(23).setVisible(constructSec > 0);
+
     let aura = null;
     if (bData.type === 'cooling_station') {
       aura = this.scene.add.image(x, y, 'fx_glow')
         .setTint(0x38bdf8)
-        .setAlpha(0.38)
+        .setAlpha(constructSec > 0 ? 0.1 : 0.38)
         .setScale(1.8)
         .setBlendMode(window.Phaser.BlendModes.ADD)
         .setDepth(5);
     } else if (bData.type === 'shelter') {
       aura = this.scene.add.image(x, y, 'fx_glow')
         .setTint(0xfbbf24)
-        .setAlpha(0.32)
+        .setAlpha(constructSec > 0 ? 0.1 : 0.32)
         .setScale(1.6)
         .setBlendMode(window.Phaser.BlendModes.ADD)
         .setDepth(5);
@@ -65,7 +73,11 @@ export class BuildingSystem {
       hp: bData.hp ?? def.maxHp * bData.level,
       sprite,
       badge,
+      progBg,
+      progFill,
       aura,
+      constructTimer: constructSec,
+      constructTotal: constructSec,
       prodAccum: 0
     });
   }
@@ -93,6 +105,8 @@ export class BuildingSystem {
   cancelPlacementMode() {
     this.placementType = null;
     this.placementCell = null;
+    this.ghostRadius.setVisible(false);
+    this.ghostGrid.setVisible(false);
     this.ghostSprite.setVisible(false);
     this.ghostRing.setVisible(false);
   }
@@ -113,20 +127,36 @@ export class BuildingSystem {
     };
   }
 
-  isValidBuildCell(col, row, playerX, playerY, mapGrid, nodes) {
-    if (col < 1 || col >= MAP_COLS - 1 || row < 1 || row >= MAP_ROWS - 1) return false;
+  getBuildValidation(col, row, playerX, playerY, mapGrid, nodes) {
+    if (col < 1 || col >= MAP_COLS - 1 || row < 1 || row >= MAP_ROWS - 1) {
+      return { valid: false, reason: 'Out of Bounds' };
+    }
     const t = mapGrid[row][col];
-    if (t === TILES.WATER || t === TILES.LAVA || t === TILES.OBSIDIAN) return false;
+    if (t === TILES.WATER || t === TILES.LAVA || t === TILES.OBSIDIAN) {
+      return { valid: false, reason: 'Blocked Terrain' };
+    }
     const cx = (col + 0.5) * TILE_SIZE;
     const cy = (row + 0.5) * TILE_SIZE;
-    if (window.Phaser.Math.Distance.Between(playerX, playerY, cx, cy) > TILE_SIZE * 4.0) return false;
-    if (nodes.some(n => n.col === col && n.row === row && n.hp > 0)) return false;
-    if (this.buildings.some(b => b.col === col && b.row === row)) return false;
-    return true;
+    const dist = window.Phaser.Math.Distance.Between(playerX, playerY, cx, cy);
+    if (dist > TILE_SIZE * 4.0) return { valid: false, reason: 'Too Far' };
+    if (dist < 22) return { valid: false, reason: 'Step Back Slightly' };
+    if (nodes.some(n => n.col === col && n.row === row && n.hp > 0)) {
+      return { valid: false, reason: 'Resource Node Here' };
+    }
+    if (this.buildings.some(b => b.col === col && b.row === row)) {
+      return { valid: false, reason: 'Tile Occupied' };
+    }
+    return { valid: true, reason: 'OK' };
+  }
+
+  isValidBuildCell(col, row, playerX, playerY, mapGrid, nodes) {
+    return this.getBuildValidation(col, row, playerX, playerY, mapGrid, nodes).valid;
   }
 
   updateGhostPreview(playerX, playerY, facingAngle, mapGrid, nodes) {
     if (!this.placementType) {
+      this.ghostRadius.setVisible(false);
+      this.ghostGrid.setVisible(false);
       this.ghostSprite.setVisible(false);
       this.ghostRing.setVisible(false);
       return;
@@ -135,9 +165,21 @@ export class BuildingSystem {
     const valid = this.isValidBuildCell(cell.col, cell.row, playerX, playerY, mapGrid, nodes);
     const gx = (cell.col + 0.5) * TILE_SIZE;
     const gy = (cell.row + 0.5) * TILE_SIZE;
+    const color = valid ? 0x22c55e : 0xef4444;
+
+    this.ghostGrid.setVisible(true).setPosition(gx, gy).setFillStyle(color, 0.16).setStrokeStyle(2, color, 0.9);
     this.ghostSprite.setVisible(true).setTexture(`bldg_${this.placementType}`).setPosition(gx, gy);
     this.ghostSprite.setTint(valid ? 0x86efac : 0xfca5a5);
-    this.ghostRing.setVisible(true).setPosition(gx, gy).setTint(valid ? 0x22c55e : 0xef4444);
+    this.ghostRing.setVisible(true).setPosition(gx, gy).setTint(color);
+
+    const def = BUILDINGS[this.placementType];
+    const radius = def.coolRadius || def.shieldRadius || 0;
+    if (radius > 0) {
+      this.ghostRadius.setVisible(true).setPosition(gx, gy).setRadius(radius);
+      this.ghostRadius.setStrokeStyle(1.5, valid ? 0x38bdf8 : 0xef4444, 0.45);
+    } else {
+      this.ghostRadius.setVisible(false);
+    }
   }
 
   confirmBuild({ playerX, playerY, facingAngle, mapGrid, nodes, resourceMgr, onFeedback }) {
@@ -149,9 +191,10 @@ export class BuildingSystem {
       return false;
     }
     const cell = this.getPlacementTargetCell(playerX, playerY, facingAngle);
-    if (!this.isValidBuildCell(cell.col, cell.row, playerX, playerY, mapGrid, nodes)) {
+    const check = this.getBuildValidation(cell.col, cell.row, playerX, playerY, mapGrid, nodes);
+    if (!check.valid) {
       audio.playAlarm();
-      onFeedback(playerX, playerY, 'Invalid Build Spot!', '#fbbf24');
+      onFeedback(playerX, playerY, `Cannot Build: ${check.reason}`, '#fbbf24');
       return false;
     }
 
@@ -164,7 +207,7 @@ export class BuildingSystem {
       level: 1,
       hp: def.maxHp
     };
-    this.spawnBuildingSprite(bData);
+    this.spawnBuildingSprite(bData, 1.25);
     storage.recordBuilding();
     audio.playBuild();
 
@@ -172,7 +215,7 @@ export class BuildingSystem {
     const by = (cell.row + 0.5) * TILE_SIZE;
     this.scene.sparkEmitter?.setParticleTint(0x38bdf8);
     this.scene.sparkEmitter?.emitParticleAt(bx, by, 14);
-    onFeedback(bx, by, `Built ${def.short}!`, '#34d399');
+    onFeedback(bx, by, `Constructing ${def.short}...`, '#34d399');
 
     this.cancelPlacementMode();
     return true;
@@ -229,6 +272,24 @@ export class BuildingSystem {
     let nearCooler = false;
 
     for (const b of this.buildings) {
+      if (b.constructTimer > 0) {
+        b.constructTimer = Math.max(0, b.constructTimer - dt);
+        const pct = Math.min(1, 1 - b.constructTimer / Math.max(0.01, b.constructTotal));
+        b.progFill?.setScale(Math.max(0.05, pct), 1);
+        b.badge.setText(`BUILD ${Math.round(pct * 100)}%`);
+        if (b.constructTimer <= 0) {
+          b.sprite.setAlpha(1);
+          b.progBg?.setVisible(false);
+          b.progFill?.setVisible(false);
+          b.badge.setText(`Lv.${b.level}`);
+          if (b.aura) b.aura.setAlpha(b.type === 'cooling_station' ? 0.38 : 0.32);
+          this.scene.sparkEmitter?.setParticleTint(0x34d399);
+          this.scene.sparkEmitter?.emitParticleAt(b.x, b.y, 10);
+          this.scene.showFloatingText?.(b.x, b.y - 10, `${BUILDINGS[b.type].short} Ready!`, '#34d399');
+        }
+        continue;
+      }
+
       const def = BUILDINGS[b.type];
       const d = window.Phaser.Math.Distance.Between(playerX, playerY, b.x, b.y);
 
