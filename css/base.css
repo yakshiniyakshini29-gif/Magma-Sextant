@@ -55,28 +55,46 @@ button {
 
 .btn-primary, .btn-accent, .btn-secondary, .btn-crystal, .btn-danger {
   width: 100%;
-  min-height: 46px;
-  padding: 10px 14px;
-  border-radius: 12px;
-  border: none;
+  min-height: 48px;
+  padding: 11px 16px;
+  border-radius: 13px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
   font-size: 14px;
   font-weight: 800;
+  letter-spacing: 0.3px;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55);
   cursor: pointer;
   color: #fff;
-  transition: transform 0.08s ease, opacity 0.15s ease;
+  transition: transform 0.08s ease, opacity 0.15s ease, filter 0.15s ease;
 }
 
 .btn-primary.small, .btn-secondary.small, .btn-accent.small, .btn-crystal.small {
   width: auto;
-  min-height: 36px;
-  padding: 6px 12px;
+  min-height: 38px;
+  padding: 7px 13px;
   font-size: 12px;
+  border-radius: 10px;
 }
 
-.btn-primary { background: linear-gradient(90deg, #ea580c, #dc2626); box-shadow: 0 4px 16px rgba(234, 88, 12, 0.45); }
-.btn-accent { background: linear-gradient(90deg, #f59e0b, #ea580c); }
-.btn-secondary { background: rgba(255, 255, 255, 0.09); border: 1px solid rgba(255, 255, 255, 0.16); }
-.btn-crystal { background: linear-gradient(90deg, #0284c7, #0ea5e9); }
+.btn-primary {
+  background: linear-gradient(90deg, #ea580c, #dc2626);
+  border-color: rgba(253, 186, 116, 0.45);
+  box-shadow: 0 4px 16px rgba(234, 88, 12, 0.45);
+}
+.btn-accent {
+  background: linear-gradient(90deg, #f59e0b, #ea580c);
+  border-color: rgba(253, 224, 71, 0.4);
+  box-shadow: 0 4px 14px rgba(245, 158, 11, 0.3);
+}
+.btn-secondary {
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+}
+.btn-crystal {
+  background: linear-gradient(90deg, #0284c7, #0ea5e9);
+  border-color: rgba(125, 211, 252, 0.45);
+  box-shadow: 0 4px 14px rgba(14, 165, 233, 0.35);
+}
 .btn-danger { background: rgba(220, 38, 38, 0.25); border: 1px solid #ef4444; color: #fecaca; }
 
 button:disabled {

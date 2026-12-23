@@ -63,15 +63,15 @@
 
 .game-subtitle {
   margin: 0 0 18px;
-  font-size: 13px;
-  color: var(--muted);
-  line-height: 1.45;
+  font-size: 13.5px;
+  color: #d4d4d8;
+  line-height: 1.5;
 }
 
 .menu-buttons {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 11px;
 }
 
 .menu-row {
@@ -86,23 +86,26 @@
   justify-content: space-between;
   gap: 10px;
   margin-bottom: 14px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  border-bottom: 1px solid rgba(255, 107, 26, 0.28);
   padding-bottom: 10px;
 }
 
 .panel-head h2 {
   margin: 0;
   font-size: 18px;
+  color: #fde68a;
+  letter-spacing: 0.3px;
 }
 
 .btn-close {
-  width: 36px;
-  height: 36px;
-  border-radius: 10px;
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  background: rgba(255, 255, 255, 0.08);
+  width: 40px;
+  height: 40px;
+  border-radius: 11px;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  background: rgba(255, 255, 255, 0.1);
   color: var(--text);
-  font-size: 15px;
+  font-size: 16px;
+  font-weight: 800;
   cursor: pointer;
 }
 
