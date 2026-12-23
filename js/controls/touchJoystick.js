@@ -4,6 +4,7 @@ export class TouchJoystick {
     this.joyKnob = joyKnob;
     this.activePointerId = null;
     this.vec = { x: 0, y: 0 };
+    this.deadzone = 0.1;
     this.bind();
   }
 
@@ -20,12 +21,11 @@ export class TouchJoystick {
   bind() {
     if (!this.joyBase || !this.joyKnob) return;
 
-    const deadzone = 0.12;
     const updateFromClient = (clientX, clientY) => {
       const rect = this.joyBase.getBoundingClientRect();
       const cx = rect.left + rect.width / 2;
       const cy = rect.top + rect.height / 2;
-      const maxR = Math.max(1, rect.width * 0.38);
+      const maxR = Math.max(1, rect.width * 0.4);
       let dx = clientX - cx;
       let dy = clientY - cy;
       const dist = Math.hypot(dx, dy);
@@ -38,12 +38,13 @@ export class TouchJoystick {
       this.joyKnob.style.transform = `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))`;
 
       const rawNorm = Math.min(1, dist / maxR);
-      if (rawNorm < deadzone) {
+      if (rawNorm < this.deadzone) {
         this.vec.x = 0;
         this.vec.y = 0;
       } else {
-        const remapped = (rawNorm - deadzone) / (1 - deadzone);
-        const curved = Math.pow(remapped, 1.15);
+        const remapped = (rawNorm - this.deadzone) / (1 - this.deadzone);
+        // Responsive curve: nimble low-speed positioning, crisp full-speed run
+        const curved = Math.min(1, Math.pow(remapped, 0.92));
         const angle = Math.atan2(dy, dx);
         this.vec.x = Math.cos(angle) * curved;
         this.vec.y = Math.sin(angle) * curved;

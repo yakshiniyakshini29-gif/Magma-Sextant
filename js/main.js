@@ -22,6 +22,8 @@ let touchControls = null;
 window.__onPhaserBooted = (game) => {
   touchControls = new InputController({
     onMine: () => game.scene.getScene('GameScene')?.performMineAction(),
+    onInteract: () => game.scene.getScene('GameScene')?.performInteractAction(),
+    onConfirmBuild: () => game.scene.getScene('GameScene')?.confirmBuild(),
     onBuildToggle: () => uiManager?.openBuildModal(),
     onUpgrade: () => game.scene.getScene('GameScene')?.upgradeNearestBuilding(),
     onInventoryToggle: () => uiManager?.openInventory(),

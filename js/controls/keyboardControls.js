@@ -1,10 +1,13 @@
 const ACTION_KEYS = {
   Space: 'onMine',
   KeyE: 'onMine',
+  KeyQ: 'onInteract',
+  Enter: 'onConfirmBuild',
   KeyB: 'onBuildToggle',
   KeyF: 'onUpgrade',
   KeyU: 'onUpgrade',
   KeyI: 'onInventoryToggle',
+  KeyC: 'onInventoryToggle',
   KeyM: 'onMapToggle',
   Digit1: 'onDrinkWater',
   Digit2: 'onEatFood',
@@ -39,6 +42,10 @@ export class KeyboardControls {
 
     window.addEventListener('keyup', (e) => {
       this.keys.delete(e.code);
+    });
+
+    window.addEventListener('blur', () => {
+      this.keys.clear();
     });
   }
 
