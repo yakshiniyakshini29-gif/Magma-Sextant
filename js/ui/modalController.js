@@ -311,17 +311,31 @@ export class ModalController {
     }
   }
 
+  describeBuildingStats(s, b) {
+    const stats = s.buildingSys.getBuildingStats(b);
+    if (b.type === 'generator') return `+${stats.energyGen} ⚡/s`;
+    if (b.type === 'water_collector') return `+${stats.waterGen} 💧/s (${stats.energyUse} ⚡/s)`;
+    if (b.type === 'cooling_station') return `-${stats.magmaCool}% Magma/s • Radius ${stats.coolRadius}`;
+    if (b.type === 'storage') return `+${stats.capacity} Storage Cap`;
+    if (b.type === 'shelter') return `Safe Zone Radius ${stats.coolRadius}`;
+    if (b.type === 'barrier') return `Shield Radius ${stats.shieldRadius}`;
+    return '';
+  }
+
   renderBuildModal(s) {
     const nearSlot = document.getElementById('nearby-upgrade-slot');
     const nearB = s.findNearestBuilding(80);
+    let slotHtml = '';
+
     if (nearB) {
       const def = BUILDINGS[nearB.type];
       const upCost = s.getBuildingUpgradeCost(nearB);
       const canUp = nearB.level < 3 && s.canAfford(upCost);
-      nearSlot.innerHTML = `
+      slotHtml += `
         <div class="nearby-card">
           <div>
             <strong>${def.icon} Nearby: ${def.name} (Lv.${nearB.level}/3)</strong>
+            <div style="font-size:11px;color:#38bdf8;margin-top:2px">${this.describeBuildingStats(s, nearB)} • HP ${Math.round(nearB.hp)}/${nearB.maxHp}</div>
             <div class="cost-row" style="margin-top:4px">${nearB.level < 3 ? this.formatCostHtml(upCost, s) : '<span class="cost-ok">Max Level</span>'}</div>
           </div>
           <button id="btn-modal-up-bldg" class="btn-accent small" ${canUp ? '' : 'disabled'}>
@@ -329,12 +343,42 @@ export class ModalController {
           </button>
         </div>
       `;
-      nearSlot.querySelector('#btn-modal-up-bldg')?.addEventListener('click', () => {
-        if (s.upgradeBuilding(nearB)) this.renderBuildModal(s);
-      });
-    } else {
-      nearSlot.innerHTML = '';
     }
+
+    if (s.buildings.length > 0) {
+      slotHtml += `<div class="built-header">Base Structures (${s.buildings.length}) — Upgrade Production, Capacity & Durability</div>`;
+      slotHtml += `<div class="built-list">`;
+      for (const b of s.buildings) {
+        const def = BUILDINGS[b.type];
+        const upCost = s.getBuildingUpgradeCost(b);
+        const canUp = b.level < 3 && s.canAfford(upCost);
+        const needsRepair = b.level >= 3 && b.hp < b.maxHp;
+        const canRepair = needsRepair && s.canAfford({ stone: 3, iron: 2 });
+        slotHtml += `
+          <div class="info-card">
+            <h4><span>${def.icon} ${def.short}</span><span style="color:#fbbf24">Lv.${b.level}/3</span></h4>
+            <p>${this.describeBuildingStats(s, b)} • HP ${Math.round(b.hp)}/${b.maxHp}</p>
+            <div class="cost-row">${b.level < 3 ? this.formatCostHtml(upCost, s) : needsRepair ? this.formatCostHtml({ stone: 3, iron: 2 }, s) : '<span class="cost-ok">Max Efficiency</span>'}</div>
+            <button class="${b.level < 3 ? 'btn-accent' : 'btn-crystal'} small" data-up-id="${b.id}" ${(canUp || canRepair) ? '' : 'disabled'}>
+              ${b.level < 3 ? `⬆ Upgrade Lv.${b.level + 1}` : needsRepair ? '🔧 Repair' : 'Maxed'}
+            </button>
+          </div>
+        `;
+      }
+      slotHtml += `</div>`;
+    }
+
+    nearSlot.innerHTML = slotHtml;
+    nearSlot.querySelector('#btn-modal-up-bldg')?.addEventListener('click', () => {
+      if (nearB && s.upgradeBuilding(nearB)) this.renderBuildModal(s);
+    });
+    nearSlot.querySelectorAll('[data-up-id]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const id = btn.getAttribute('data-up-id');
+        const target = s.buildings.find(b => b.id === id);
+        if (target && s.upgradeBuilding(target)) this.renderBuildModal(s);
+      });
+    });
 
     const grid = document.getElementById('build-grid');
     grid.innerHTML = '';

@@ -31,7 +31,9 @@ export class ResourceManager {
     let bonus = 0;
     for (const b of buildings) {
       if (b.type === 'storage') {
-        bonus += BUILDINGS.storage.capacityBonus * b.level;
+        bonus += b.level >= 3
+          ? BUILDINGS.storage.capacityBonus * 3 + 15
+          : BUILDINGS.storage.capacityBonus * b.level;
       }
     }
     return BASE_CAPACITY + bonus;

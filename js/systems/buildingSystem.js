@@ -221,6 +221,30 @@ export class BuildingSystem {
     return true;
   }
 
+  getBuildingStats(b) {
+    const def = BUILDINGS[b.type];
+    const lv = b.level || 1;
+    const outputMult = 1 + (lv - 1) * 0.65;
+    const efficiencyMult = Math.max(0.7, 1 - (lv - 1) * 0.14);
+    const radiusMult = 1 + (lv - 1) * 0.18;
+    const capacity = b.type === 'storage'
+      ? (lv >= 3 ? def.capacityBonus * 3 + 15 : def.capacityBonus * lv)
+      : 0;
+
+    return {
+      outputMult,
+      efficiencyMult,
+      radiusMult,
+      capacity,
+      coolRadius: def.coolRadius ? Math.round(def.coolRadius * radiusMult) : 0,
+      shieldRadius: def.shieldRadius ? Math.round(def.shieldRadius * radiusMult) : 0,
+      energyGen: def.energyGen ? Number((def.energyGen * outputMult).toFixed(2)) : 0,
+      waterGen: def.productionRate ? Number((def.productionRate * outputMult).toFixed(2)) : 0,
+      magmaCool: def.magmaCoolRate ? Number((def.magmaCoolRate * outputMult).toFixed(2)) : 0,
+      energyUse: def.energyUse ? Number((def.energyUse * efficiencyMult * (1 + (lv - 1) * 0.2)).toFixed(2)) : 0
+    };
+  }
+
   getUpgradeCost(b) {
     const def = BUILDINGS[b.type];
     const cost = {};
@@ -252,11 +276,19 @@ export class BuildingSystem {
     }
 
     resourceMgr.spend(cost);
+    b.constructTimer = 0;
+    b.progBg?.setVisible(false);
+    b.progFill?.setVisible(false);
+    b.sprite.setAlpha(1);
     b.level += 1;
-    b.maxHp = def.maxHp * b.level;
+    b.maxHp = Math.round(def.maxHp * (1 + (b.level - 1) * 0.65));
     b.hp = b.maxHp;
     b.badge.setText(`Lv.${b.level}`);
     b.sprite.setScale(1 + (b.level - 1) * 0.08);
+    if (b.aura) {
+      b.aura.setScale((b.type === 'cooling_station' ? 1.8 : 1.6) * (1 + (b.level - 1) * 0.14));
+      b.aura.setAlpha(b.type === 'cooling_station' ? 0.42 : 0.36);
+    }
     storage.recordUpgrade();
     audio.playUpgrade();
 
@@ -290,14 +322,14 @@ export class BuildingSystem {
         continue;
       }
 
-      const def = BUILDINGS[b.type];
+      const stats = this.getBuildingStats(b);
       const d = window.Phaser.Math.Distance.Between(playerX, playerY, b.x, b.y);
 
-      if (b.type === 'shelter' && d <= def.coolRadius) {
+      if (b.type === 'shelter' && d <= stats.coolRadius) {
         inShelter = true;
       }
       if (b.type === 'generator') {
-        b.prodAccum += def.energyGen * b.level * dt;
+        b.prodAccum += stats.energyGen * dt;
         if (b.prodAccum >= 1) {
           const whole = Math.floor(b.prodAccum);
           b.prodAccum -= whole;
@@ -308,9 +340,9 @@ export class BuildingSystem {
         }
       }
       if (b.type === 'water_collector') {
-        const hasNrg = (resourceMgr.resources.energy || 0) >= def.energyUse * dt;
-        if (hasNrg) resourceMgr.resources.energy -= def.energyUse * dt;
-        const rate = def.productionRate * b.level * (hasNrg ? 1 : 0.45);
+        const hasNrg = (resourceMgr.resources.energy || 0) >= stats.energyUse * dt;
+        if (hasNrg) resourceMgr.resources.energy -= stats.energyUse * dt;
+        const rate = stats.waterGen * (hasNrg ? 1 : 0.45);
         b.prodAccum += rate * dt;
         if (b.prodAccum >= 1) {
           const whole = Math.floor(b.prodAccum);
@@ -322,11 +354,11 @@ export class BuildingSystem {
         }
       }
       if (b.type === 'cooling_station') {
-        const nrgNeed = def.energyUse * (1 + (b.level - 1) * 0.3) * dt;
+        const nrgNeed = stats.energyUse * dt;
         if ((resourceMgr.resources.energy || 0) >= nrgNeed) {
           resourceMgr.resources.energy -= nrgNeed;
-          netMagmaCool += def.magmaCoolRate * b.level;
-          if (d <= def.coolRadius) nearCooler = true;
+          netMagmaCool += stats.magmaCool;
+          if (d <= stats.coolRadius) nearCooler = true;
         }
       }
       if (b.type === 'barrier') {
