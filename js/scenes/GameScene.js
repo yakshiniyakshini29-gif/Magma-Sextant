@@ -598,7 +598,26 @@ export class GameScene extends window.Phaser.Scene {
     if (this.smokeTick >= 0.45 && this.lavaTiles.length > 0) {
       this.smokeTick = 0;
       const pick = this.lavaTiles[Math.floor(Math.random() * this.lavaTiles.length)];
-      this.smokeEmitter.emitParticleAt((pick.c + 0.5) * TILE_SIZE, (pick.r + 0.5) * TILE_SIZE, 1);
+      const lx = (pick.c + 0.5) * TILE_SIZE;
+      const ly = (pick.r + 0.5) * TILE_SIZE;
+      this.smokeEmitter.emitParticleAt(lx, ly, 1);
+      if (Math.random() < 0.4) {
+        this.sparkEmitter.setParticleTint(0xff7a1a);
+        this.sparkEmitter.emitParticleAt(lx, ly, 1);
+      }
+    }
+
+    // Pulse lava glow halos smoothly
+    const pulse = 0.24 + Math.sin(this.elapsed * 2.6) * 0.1;
+    for (let i = 0; i < this.glowSprites.length; i++) {
+      this.glowSprites[i].setAlpha(pulse + (i % 2) * 0.05);
+    }
+
+    // Pulse crystal node glows
+    for (const n of this.nodes) {
+      if (n.glow && n.hp > 0) {
+        n.glow.setAlpha(0.28 + Math.sin(this.elapsed * 3.4 + n.col) * 0.12);
+      }
     }
   }
 

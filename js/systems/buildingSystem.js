@@ -315,11 +315,23 @@ export class BuildingSystem {
           b.progFill?.setVisible(false);
           b.badge.setText(`Lv.${b.level}`);
           if (b.aura) b.aura.setAlpha(b.type === 'cooling_station' ? 0.38 : 0.32);
+          const targetScale = 1 + (b.level - 1) * 0.08;
+          this.scene.tweens.add({
+            targets: b.sprite,
+            scale: { from: targetScale * 1.18, to: targetScale },
+            duration: 240,
+            ease: 'Back.easeOut'
+          });
           this.scene.sparkEmitter?.setParticleTint(0x34d399);
           this.scene.sparkEmitter?.emitParticleAt(b.x, b.y, 10);
           this.scene.showFloatingText?.(b.x, b.y - 10, `${BUILDINGS[b.type].short} Ready!`, '#34d399');
         }
         continue;
+      }
+
+      if (b.aura) {
+        const baseA = b.type === 'cooling_station' ? 0.36 : 0.3;
+        b.aura.setAlpha(baseA + Math.sin(this.scene.elapsed * 3.1 + b.col) * 0.08);
       }
 
       const stats = this.getBuildingStats(b);
@@ -329,6 +341,8 @@ export class BuildingSystem {
         inShelter = true;
       }
       if (b.type === 'generator') {
+        const baseScale = 1 + (b.level - 1) * 0.08;
+        b.sprite.setScale(baseScale + Math.sin(this.scene.elapsed * 5.2 + b.col) * 0.025);
         b.prodAccum += stats.energyGen * dt;
         if (b.prodAccum >= 1) {
           const whole = Math.floor(b.prodAccum);
